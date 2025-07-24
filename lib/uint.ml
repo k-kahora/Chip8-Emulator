@@ -31,13 +31,18 @@ type _ uint =
 type any_uint = Any : _ uint -> any_uint
 let any = (fun a -> Any a )
 
-let add : type a b. a uint -> b uint -> any_uint = 
+let add : type a b. a uint -> b uint -> a uint = 
   fun x y -> 
   match x, y with
-    | U8 a, U8 b ->  U8 (Uint8.add a b) |> any
-    | U8 a, U16 b -> U16 (Uint16.add (Uint8.to_int a |> Uint16.of_int) b) |> any
-    | U16 a, U8 b -> U16 (Uint16.add a (Uint8.to_int b |> Uint16.of_int)) |> any
+    | U8 a, U8 b ->  U8 (Uint8.add a b)
+    | U16 a, U8 b -> U16 (Uint16.add a (Uint8.to_int b |> Uint16.of_int)) 
     | _ -> invalid_arg "Uint.add: invalid types"
+
+(* let eval : type a. any_uint -> a uint =  *)
+(*   fun a -> *)
+(*   match a with *)
+(*     | Any (U8 a as t) -> a *)
+(*     | Any (U16 a as t) -> U16 a *)
 
 
 let u8 a = U8 (Uint8.of_int a)
