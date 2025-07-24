@@ -1,0 +1,4 @@
+(library
+ (name chip8)
+  (modules uint)
+)
