@@ -1,4 +1,5 @@
 (executable
  (public_name chip8)
  (name main)
- (libraries chip8))
+ (preprocess (pps chip8_ppx ppxlib.metaquot))
+ (libraries chip8 ppxlib stdint))
