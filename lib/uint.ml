@@ -2,6 +2,8 @@
 [@@@uint [8;32;64]]
 (* generate the code to make the uints for these *)
 
+type t = Int | Notint
+
 module type UINT = sig
   type t
   val of_int : int -> t
@@ -24,13 +26,13 @@ module MakeUINT (Max : sig val max : int end) : UINT = struct
   let of_int n = 
     if n < 0 || n > max then invalid_arg "UINT.of_int: out or range" else n
   let to_int n = n
-  let add a b = of_int ((a + b) land max)
+  let add a b = a + b |> of_int
   let ( + ) = add
-  let sub a b = of_int ((a - b) land max)
+  let sub a b = a - b |> of_int
   let ( - ) = sub
-  let mul a b = of_int ((a * b) land max)
+  let mul a b = a * b |> of_int
   let ( * ) = mul
-  let div a b = of_int ((a / b) land max)
+  let div a b = a / b |> of_int
   let ( / ) = div
   let to_string = string_of_int
 end

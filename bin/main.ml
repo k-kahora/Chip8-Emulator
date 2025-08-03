@@ -68,13 +68,7 @@ let _ =
   print_endline
     ("\nLet expression with Ast_metaquot: "
     ^ Astlib.Pprintast.string_of_expression let_expression)
+let[@ocaml.warning "-33"] x = [%u16 30]
 
+let () = [%u16 x + 5] |> Chip8.Uint.Uint16.to_string |> print_endline
 
-type i_list = int list list [@@deriving stringify]
-type b_list = bool list [@@deriving stringify]
-
-let _ = i_list_stringify [[10;30;40];[20;30]] |> print_endline
-
-let _ = b_list_stringify [true;false] |> print_endline
-
-let _ = print_int 15g

@@ -1,40 +1,35 @@
-[@@@ocaml.warning "-39-27"]
+[@@@ocaml.warning "-39-27-26-32"]
 
+(* Step one a ppx to convert a singel int *)
 open Ppxlib
+let wrap_integers =
+  object
+    inherit Ast_traverse.map as super
 
-let rec expr_of_type typ = 
-  let loc = typ.ptyp_loc in
-  match typ with
-  | [%type: int] -> [%expr string_of_int]
-  | [%type: string] -> [%expr fun a -> a]
-  | [%type: bool] -> [%expr string_of_bool]
-  | [%type: float] -> [%expr string_of_float]
-  | [%type: [%t? t] list] -> [%expr fun lst -> "[" ^ List.fold_left (fun acc s -> acc ^ [%e expr_of_type t] s ^ ";") "" lst ^ "]"]
-  | _ -> Location.raise_errorf ~loc "no support fo this type: %s" (string_of_core_type typ)
+    method! expression expr =
+      match expr.pexp_desc with
+      | Pexp_constant (Pconst_integer (s, _)) ->
+          let loc = expr.pexp_loc in
+          let n = int_of_string s in
+          [%expr Chip8.Uint.Uint16.of_int [%e Ast_builder.Default.eint ~loc n]]
+      | _ -> super#expression expr
+  end
 
-let generate_impl ~ctxt (_rec_flag, type_decls) =
-  let loc = Expansion_context.Deriver.derived_item_loc ctxt in
-  let (module B) = Ast_builder.make loc in
-  List.map
-    (fun typ_decl ->
-      match typ_decl with
-      | { ptype_kind = Ptype_abstract; ptype_manifest; _ } -> (
-          match ptype_manifest with
-          | Some t ->
-              let stringify = expr_of_type t in
-              let func_name =
-                if typ_decl.ptype_name.txt = "t" then { loc; txt = "stringify" }
-                else { loc; txt = typ_decl.ptype_name.txt ^ "_stringify" }
-              in
-              [%stri let [%p B.pvar func_name.txt] = [%e stringify]]
-          | None ->
-              Location.raise_errorf ~loc "Cannot derive anything for this type"
-          )
-      | _ -> Location.raise_errorf ~loc "Cannot derive anything for this type")
-    type_decls
-let impl_generator = Deriving.Generator.V2.make_noarg generate_impl
 
-let stringify = Deriving.add "stringify" ~str_type_decl:impl_generator
+let expand ~ctxt expr = 
+  let loc = Expansion_context.Extension.extension_point_loc ctxt in
+  match expr.pexp_desc with
+  | Pexp_constant (Pconst_integer (label,_)) -> let n = int_of_string label in[%expr Chip8.Uint.Uint16.of_int [%e Ast_builder.Default.eint ~loc n] ]
+  | _ -> Location.raise_errorf ~loc "Expected a integer"
+
+let expand ~ctxt expr =
+  let loc = Expansion_context.Extension.extension_point_loc ctxt in
+  let ex = wrap_integers#expression expr in
+  [%expr Chip8.Uint.Uint16.( [%e ex] )]
+
+let my_extension = Extension.V3.declare "u16" Extension.Context.expression Ast_pattern.(single_expr_payload __) expand
+let rule = Ppxlib.Context_free.Rule.extension my_extension
+let () = Driver.register_transformation ~rules:[rule] "u16"
 
 
 (* let kind = Context_free.Rule.Constant_kind.Integer *)

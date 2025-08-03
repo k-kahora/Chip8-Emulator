@@ -1,6 +1,6 @@
 (library
  (name chip8_ppx)
- (kind ppx_deriver)
+ (kind ppx_rewriter)
  (modules my_ppx)
  (preprocess (pps ppxlib.metaquot))
  (libraries ppxlib ppxlib.astlib core chip8))
