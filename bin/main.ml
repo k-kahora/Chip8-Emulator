@@ -68,7 +68,13 @@ let _ =
   print_endline
     ("\nLet expression with Ast_metaquot: "
     ^ Astlib.Pprintast.string_of_expression let_expression)
-let[@ocaml.warning "-33"] x = [%u16 30]
+(* let[@ocaml.warning "-33"] x = [%u16 30] *)
 
-let () = [%u16 x + 5] |> Chip8.Uint.Uint16.to_string |> print_endline
+let _op2 = [%u16 250 + 6]
+let _op = [%u8 250 + 6]
 
+
+
+type vec = {x: float; y: float; z: float} [@@deriving accessors]
+
+let _ = {x=0.0; y=0.0; z=1.0} |> z |> print_float
