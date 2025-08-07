@@ -3,8 +3,8 @@
 (* Step one a ppx to convert a singel int *)
 open Ppxlib
 
-let defined_uints = [8;16] |> List.map string_of_int
-let gen_extension int_size postfix = String.(cat (cat "Chip8.Uint.Uint" int_size) postfix)
+let defined_uints = [4;8;12;16] |> List.map string_of_int
+let gen_extension int_size postfix = String.(cat (cat "Uint.Uint" int_size) postfix)
 
 let wrap_integers int_size =
   object
@@ -21,6 +21,18 @@ let wrap_integers int_size =
       | _ -> super#expression expr
   end
 
+
+let expand_wrap int_size ~ctxt expr =
+  let loc = Expansion_context.Extension.extension_point_loc ctxt in
+  let mod_name = Longident.parse ("Uint.Uint" ^ int_size) in
+  let fn = Ast_builder.Default.pexp_ident ~loc (Loc.make ~loc (Longident.Ldot (mod_name, "of_int"))) in
+  let result = 
+  [%expr [%e fn] [%e expr] ]
+in
+  Format.eprintf "Expanded %%u%s:\n%a@." int_size
+  Pprintast.expression result;
+  result
+  (* [%expr ( [%e ex] )] *)
 
 
 let expand int_size ~ctxt expr =
@@ -40,16 +52,21 @@ in
 let () = 
   List.iter 
 (fun int_size -> 
-  let extension_name = int_size |> String.cat "u" in
+  let extension_name = int_size |> String.cat "exp_u" in
     let my_extension = Extension.V3.declare extension_name Extension.Context.expression Ast_pattern.(single_expr_payload __) (expand int_size) in
     let rule = Ppxlib.Context_free.Rule.extension my_extension in
     Driver.register_transformation ~rules:[rule] extension_name) defined_uints
 
-
+let () = 
+  List.iter 
+(fun int_size -> 
+  let extension_name = int_size |> String.cat "u" in
+    let my_extension = Extension.V3.declare extension_name Extension.Context.expression Ast_pattern.(single_expr_payload __) (expand_wrap int_size) in
+    let rule = Ppxlib.Context_free.Rule.extension my_extension in
+    Driver.register_transformation ~rules:[rule] extension_name) defined_uints
 
 module List = ListLabels
 open Ast_builder.Default
-
 
 let accessor_impl (ld : label_declaration) =
   let loc = ld.pld_loc in

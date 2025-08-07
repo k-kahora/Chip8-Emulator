@@ -3,4 +3,4 @@
  (name main)
  ; (preprocess (pps chip8_ppx ppxlib.metaquot))
  (preprocess (pps ppxlib.metaquot chip8_ppx))
- (libraries chip8 ppxlib stdint base))
+ (libraries chip8 ppxlib stdint base tsdl))

@@ -1,5 +1,4 @@
 [@@@ocaml.warning "-32-27-26-69"]
-[@@@uint [8;32;64]]
 (* generate the code to make the uints for these *)
 
 type t = Int | Notint
@@ -18,6 +17,15 @@ module type UINT = sig
   val ( * ) : t -> t -> t
   val ( - ) : t -> t -> t
   val ( + ) : t -> t -> t
+  (*  bitwise *)
+  val logor : t -> t -> t
+  val ( lor ) : t -> t -> t
+  val logand : t -> t -> t
+  val ( land) : t -> t -> t
+  val shift_right : t -> int -> t
+  val ( lsr ) : int -> t -> t
+  val shift_left : int -> t -> t
+  val ( lsl ) : int -> t -> t
 end
 
 module MakeUINT (Max : sig val max : int end) : UINT = struct
@@ -35,16 +43,72 @@ module MakeUINT (Max : sig val max : int end) : UINT = struct
   let div a b = a / b |> of_int
   let ( / ) = div
   let to_string = string_of_int
+  let logor a b =
+    let a = a |> to_int in
+    let b = b |> to_int in
+    a lor b |> of_int
+  let ( lor ) = logor
+  let logand a b =
+    let a, b = a |> to_int, b |> to_int in 
+    a land b |> of_int
+  let ( land ) = logand
+  let shift_right shift a =
+    (to_int a) lsr shift |> of_int
+  let ( lsr ) = shift_right
+  let shift_left shift a =
+    (to_int a) lsl shift |> of_int
+  let ( lsl ) = shift_left
 end
 
 (* I will have ppx generate allt the code below *)
 
+module Uint4 = MakeUINT(struct let max = 0xF end)
 module Uint8 = MakeUINT(struct let max = 0xFF end)
+module Uint12 = MakeUINT(struct let max = 0xFFF end)
 module Uint16 = MakeUINT(struct let max = 0xFFFF end)
 
-type _ uint =
-  | U8 : Uint8.t -> Uint8.t uint
-  | U16 : Uint16.t -> Uint16.t uint
+
+let to_char (x : Uint8.t) =  
+  Uint8.to_int x |> Char.chr
+let of_char (c: char) : Uint8.t =  
+  int_of_char c |> Uint8.of_int
+
+module type UINT_WRAPPED = sig
+  type t
+  include UINT with type t := t
+end
+
+(* type _ uint = *)
+(*   | U8 : (module UINT_WRAPPED with type t = Uint8.t) * Uint8.t -> Uint8.t uint *)
+(*   | U16 : (module UINT_WRAPPED with type t = Uint16.t) * Uint16.t -> Uint16.t uint *)
+
+(* let add : type a. a uint -> a uint -> a uint = fun x y -> *)
+(*   match x, y with *)
+(*   | U8 (modl, a), U8 (_, b) -> *)
+(*       let module M = (val modl : UINT_WRAPPED with type t = a) in *)
+(*       U8 (modl, M.add a b) *)
+(*   | U16 (modl, a), U16 (_, b) -> *)
+(*       let module M = (val modl : UINT_WRAPPED with type t = a) in *)
+(*       U16 (modl, M.add a b) *)
+(*   | _ -> failwith "no add for this type" *)
+
+(* let promote : type a. a uint -> _ uint = function *)
+(*     | U4 ((module M), value) ->  *)
+(*        let i = M.to_int value in *)
+(*        U8 ((module Uint16), Uint16.of_int i) *)
+(*     | U8 ((module M), value) ->  *)
+(*        let i = M.to_int value in *)
+(*        U16 ((module Uint16), Uint16.of_int i) *)
+(*     | U12 ((module M), value) ->  *)
+(*        let i = M.to_int value in *)
+(*        U16 ((module Uint16), Uint16.of_int i) *)
+(*     | _ -> failwith "no promotion" *)
+
+
+
+(* let add : type a. a uint_val -> a uint_val -> int = function *)
+(*     fun (Uint ((module U1), x)) (Uint ((module U2), y)) ->  *)
+(*     if U1.max *)
 
 (* (\* type any_uint = Any : _ uint -> any_uint *\) *)
 (* (\* let any = (fun a -> Any a ) *\) *)

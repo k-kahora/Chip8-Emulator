@@ -1,6 +1,5 @@
 (library
  (name chip8)
-  ; (preprocess (pps chip8_ppx))
-  (modules uint)
-   (libraries tsdl)
+  (preprocess (pps chip8_ppx))
+  (modules uint chip)
 )

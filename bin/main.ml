@@ -1,151 +1,84 @@
 (* open Ppxlib *)
-[@@@ocaml.warning "-32-27"]
+[@@@ocaml.warning "-32-27-37-34-69"]
 
 let last_tick = ref 0.
 
-(* let loc = Location.none *)
+let scale = 15
+let width = 64
+let height = 32
 
-(* let zero ~loc : Ppxlib_ast.Ast.expression = *)
-(*   { *)
-(*     pexp_desc = Pexp_constant (Pconst_integer ("0", None)); *)
-(*     pexp_loc = loc; *)
-(*     pexp_loc_stack = []; *)
-(*     pexp_attributes = []; *)
-(*   } *)
+open Tsdl
 
-(* let _ = *)
-(*   print_endline *)
-(*     ("\nAST with AST pure tree build: " *)
-(*     ^ Astlib.Pprintast.string_of_expression (zero ~loc)) *)
+let or_exit = function
+  | Error (`Msg e) -> Sdl.log "%s" e; exit 1
+  | Ok x -> x
 
-(* let one ~loc =  *)
-(*   Ast_builder.Default.pexp_constant ~loc (Parsetree.Pconst_integer ("1", None)) *)
+let clear_graphics render = 
+  Sdl.set_render_draw_color render 0 0 0 0 |> or_exit;
+  Sdl.render_clear render |> or_exit
 
-(* let _ = *)
-(*   print_endline *)
-(*     ("\nAST with AST build pexp_constant: " *)
-(*     ^ Astlib.Pprintast.string_of_expression (one ~loc)) *)
-
-(* let three ~loc = [%expr 3] *)
-
-(* let _ = *)
-(*   print_endline *)
-(*     ("\nAST with AST build eint: " *)
-(*     ^ Astlib.Pprintast.string_of_expression (three ~loc)) *)
-
-(* let anti_quotation_expr expr = [%expr 1 + [%e expr]] *)
-
-(* let _ = *)
-(*   print_endline *)
-(*     ("\nLet expression with metaquot and anti-quotation: " *)
-(*     ^ Astlib.Pprintast.string_of_expression (anti_quotation_expr (one ~loc))) *)
-
-(* let let_expression = *)
-(*   let expression = *)
-(*     Ast_builder.Default.pexp_constant ~loc:Location.none *)
-(*       (Pconst_integer ("3", None)) *)
-(*   in *)
-(*   let pattern = *)
-(*     Ast_builder.Default.ppat_var ~loc:Location.none *)
-(*       (Ast_builder.Default.Located.mk ~loc:Location.none "foo") *)
-(*   in *)
-(*   let let_binding = *)
-(*     Ast_builder.Default.value_binding ~loc:Location.none ~pat:pattern *)
-(*       ~expr:expression *)
-(*   in *)
-(*   Ast_builder.Default.pexp_let ~loc:Location.none Nonrecursive [ let_binding ] *)
-(*     (Ast_builder.Default.eunit ~loc:Location.none) *)
-
-(* let _ = *)
-(*   print_endline *)
-(*     ("\nLet expression with Ast_builder: " *)
-(*     ^ Astlib.Pprintast.string_of_expression let_expression) *)
-
-(* let let_expression =  *)
-(*   [%expr  *)
-(*    let foo = 3 in *)
-(*        () *)
-(* ] *)
-
-(* let _ = *)
-(*   print_endline *)
-(*     ("\nLet expression with Ast_metaquot: " *)
-(*     ^ Astlib.Pprintast.string_of_expression let_expression) *)
-(* (\* let[@ocaml.warning "-33"] x = [%u16 30] *\) *)
-
-(* let _op2 = [%u16 250 + 6] *)
+let draw_rect render = 
+  Sdl.set_render_draw_color render 255 0 0 0 |> or_exit;
+  let rect = Sdl.Rect.create ~x:0 ~y:0 ~w:(10 * scale) ~h:(10 * scale) in 
+  Sdl.render_fill_rect render (Some rect) |> or_exit
 
 
-
-(* type vec = {x: float; y: float; z: float} [@@deriving accessors] *)
-
-(* let _ = {x=0.0; y=0.0; z=1.0} |> z |> print_float *)
-
-
-
-(* open Tsdl *)
-
-(* let or_exit = function *)
-(*   | Error (`Msg e) -> Sdl.log "%s" e; Stdlib.exit 1 *)
-(*   | Ok x -> x *)
-
-(* let init_graphics () = *)
-(*   Sdl.init Sdl.Init.video |> or_exit; *)
-(*   let w = Sdl.create_window ~w:640 ~h:320 "Caml8" Sdl.Window.opengl |> or_exit in *)
-(*   let renderer = Sdl.create_renderer w ~index:(-1) |> or_exit in *)
-(*   Sdl.set_render_draw_color renderer 0xFF 0xFF 0xFF 0xFF |> or_exit; *)
-(*   renderer *)
-
-(* let clear_graphics renderer = *)
-(*   Sdl.set_render_draw_color renderer 0x00 0x00 0x00 0xFF |> or_exit; *)
-(*   Sdl.render_clear renderer |> or_exit *)
-
-(* let draw_graphics renderer = *)
-(*   Sdl.set_render_draw_color renderer 0xFF 0xFF 0xFF 0xFF |> or_exit *)
-
-(* let _ = init_graphics () *)
-(* let renderer = init_graphics ()  *)
-(* let () =  *)
-(* while true do *)
-(*     if Float.((Unix.gettimeofday() -. !last_tick) >= 1./.360.) then begin *)
-(*         clear_graphics renderer; *)
-(*         draw_graphics  renderer; *)
-(*         last_tick := Unix.gettimeofday(); *)
-(*     end *)
-(* done *)
-
-
-(* Source *)
-
-(*     Package index *)
-(*     Tsdl v1.1.0 *)
-
-(* Tsdl v1.1.0 *)
-
-(* Tsdl is an OCaml library providing thin bindings to the cross-platform SDL library. *)
-
-(* See the quick start. *)
-(* Library tsdl *)
-
-(*     Tsdl SDL thin bindings. *)
-
-(* Quick start *)
-(* Toplevel *)
-
-(* To use Tsdl in the toplevel with just issue: *)
-
-
-let () =
+let init_graphics () = 
   let open Tsdl in
-  match Sdl.init Sdl.Init.(video + events) with
-  | Error (`Msg e) -> Sdl.log "Init error: %s" e; exit 1
-  | Ok () ->
-    match Sdl.create_window ~w:640 ~h:480 "SDL OpenGL" Sdl.Window.opengl with
-    | Error (`Msg e) -> Sdl.log "Create window error: %s" e; exit 1
-    | Ok w ->
-        ignore (Sdl.gl_create_context w);
-        Sdl.gl_swap_window w; (* Forces compositor to show window *)
-        Sdl.delay 3000l;
-        Sdl.destroy_window w;
-        Sdl.quit ();
-        exit 0
+  Sdl.init Sdl.Init.(video + events) |> or_exit;
+  let w = Sdl.create_window ~w:(width * scale) ~h:(height * scale) "chip8" Sdl.Window.opengl |> or_exit in
+  let render = Sdl.create_renderer w ~index:(-1) |> or_exit in 
+  (* Sdl.render_clear render |> or_exit; *)
+  clear_graphics render;
+  draw_rect render;
+  render
+
+let _ = 
+let render = init_graphics () in
+Sdl.render_present render;
+Sdl.delay 3000l
+
+
+(* Chip8 begins here *)
+
+let memory_size = 4096
+(*
+Memory map -> 0x000 - 0x1FF -> Chip8 interpretre (in our case font set in emu) 
+Memory map -> 0x050 - 0x0A0 -> Built in 4x5 pixel font set (0-F)
+Memory map -> 0x200 - 0xFFF -> Program ROM and work ROM
+*)
+
+let memory = Bytes.create memory_size 
+let reg = Bytes.create 15 
+
+type chip8 = 
+{
+    v: Bytes.t;
+    i: Chip8.Uint.Uint12.t;
+    pc: Chip8.Uint.Uint12.t;
+    delay_timer: Chip8.Uint.Uint8.t;
+    sound_time: Chip8.Uint.Uint8.t;
+}
+
+let height, width = 32,64
+let stack = Stack.create ()
+let sp = 0 (* 0-15 *)
+let key = 0 (* 0-15 *)
+
+(* let game_loop () =  *)
+(*   let _ = setup_graphics () in *)
+(*   let _ = setup_input () in *)
+(*   let chip8 = Chip8.setup () |> load_game "pong" in *)
+(*   while true do *)
+(*     chip8.emulate_cycle (); *)
+(*     if chip8.draw_flag then *)
+(*       chip8.draw_graphics; *)
+(*     else *)
+(*       () *)
+(*     chip8.set_keys () *)
+(*   done *)
+
+
+
+
+let gfx = Array.init (width * height) (fun i -> 0)
