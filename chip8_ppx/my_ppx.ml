@@ -3,7 +3,7 @@
 (* Step one a ppx to convert a singel int *)
 open Ppxlib
 
-let defined_uints = [4;8;12;16] |> List.map string_of_int
+let defined_uints = [1;4;8;12;16] |> List.map string_of_int
 let gen_extension int_size postfix = String.(cat (cat "Uint.Uint" int_size) postfix)
 
 let wrap_integers int_size =

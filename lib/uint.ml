@@ -62,6 +62,8 @@ end
 
 (* I will have ppx generate allt the code below *)
 
+(* Uint4 -> a integer of 4 bits, whats the biggest number you can make with 4 bits it 0xF or 0b1111 *)
+module Uint1 = MakeUINT(struct let max = 0x1 end)
 module Uint4 = MakeUINT(struct let max = 0xF end)
 module Uint8 = MakeUINT(struct let max = 0xFF end)
 module Uint12 = MakeUINT(struct let max = 0xFFF end)

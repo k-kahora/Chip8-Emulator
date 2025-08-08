@@ -1,0 +1,68 @@
+# ppx
+context should be a let
+
+* Chip8
+Important to limit int sizes so we have a constraint for 8 bytes helps remove a whole class of bugs
+** Memory
+4096 memory locations each is a byte, first 512 where for the chip8 interpreter but we do not have to worry about that as it is not running natievly 
+so 16#FFF memory positions each one byte so a memory of 32_768 bits
+** Registers
+- 16 8 bit data registers named V0 -> VF.  VF doubles as a flag for some instructions; thus should be avoided.  VF is the carry flag
+- I is a 12bit wide register and stores several opcodes that involve memory operations.
+
+** Stack
+Only used to store addresses when subroutinse are called 48 bytes for 12 levels of nesting, modern imlemntations have more
+** Timers
+Has two timers both count down at 60HZ until they reach zero
+- Delay timer; timing events in games value can be set and read.
+- Sound timer: This timer is used for sound effects when its value is non zero a beeping sound is made.  Its value can only be set.
+** Input
+- Hex keyboard that has 16 keys ranging from 0 -> F the 8,4,6,2 keys are used for directional inputs.  Three opcodes detect inputs, one skips an instruction if a specifiy key is pressed, anothe does the same if a key is not pressed, and third waits for key press then stores it in one of teh data registers.
+
+** Graphics and sound
+64x32 pixels and the color is monochrome.  Graphics are drawn to the screen by drawing sprites which are 8 pixels wide and my be from 1 to 15 pixels in height.  Sprite pixels are XOR with corresponding screen pixels.  Sprite pixels that are set flip the color of the corresponding screen pixels which unset sprite pixels do nothing.  VF is set ot 1 if an screen pixels are flipped fkorm set ot unset when a sprite is drawn an set to 0 otherwise.  Used for collision detection.
+** Opcode table
+35 opcodes which are all two bytes long and stored big endian.  Opcodes listed below with following symbols
+|         |                                                    |
+| NNN     | Adress                                             |
+| NN      | 8-bit constan                                      |
+| N       | 4-bit constant                                     |
+| X and Y | 4 bit register identifier                          |
+| PC      | Program Coutner                                    |
+| I       | 12bit register                                     |
+| VN      | One of the 16 availabler variabls. N may be 0 to F |
+
+- Table
+  | 0NNN | Call    |
+  |      | Display |
+  |      | Flow    |
+  |      | Flow    |
+  |      | Cond    |
+  |      | Cond    |
+  |      | Const   |
+  |      | Const   |
+  |      | Assig   |
+  |      | BitOp   |
+  |      | BitOp   |
+  |      | BitOp   |
+  |      | Math    |
+  |      | Math    |
+  |      | BitOp   |
+  |      | Math    |
+  |      | BitOp   |
+  |      | Cond    |
+  |      | MEM     |
+  |      | Flow    |
+  |      | Rand    |
+  |      | Display |
+  |      | KeyOp   |
+  |      | KeyOp   |
+  |      | Timer   |
+  |      | KeyOp   |
+  |      | Sound   |
+  |      | MEM     |
+  |      | MEM     |
+  |      | BCD     |
+  |      | MEM     |
+  |      | MEM     |
+
