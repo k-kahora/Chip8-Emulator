@@ -21,11 +21,29 @@ end
 
 
 
-let font_set = List.init 80 (fun i -> [%u8 i]) 
+let font_set = 
+[
+  0xF0; 0x90; 0x90; 0x90; 0xF0; (* 0*)
+  0x20; 0x60; 0x20; 0x20; 0x70; (* 1*)
+  0xF0; 0x10; 0xF0; 0x80; 0xF0; (* 2*)
+  0xF0; 0x10; 0xF0; 0x10; 0xF0; (* 3*)
+  0x90; 0x90; 0xF0; 0x10; 0x10; (* 4*)
+  0xF0; 0x80; 0xF0; 0x10; 0xF0; (* 5*)
+  0xF0; 0x80; 0xF0; 0x90; 0xF0; (* 6*)
+  0xF0; 0x10; 0x20; 0x40; 0x40; (* 7*)
+  0xF0; 0x90; 0xF0; 0x90; 0xF0; (* 8*)
+  0xF0; 0x90; 0xF0; 0x10; 0xF0; (* 9*)
+  0xF0; 0x90; 0xF0; 0x90; 0x90; (* A*)
+  0xE0; 0x90; 0xE0; 0x90; 0xE0; (* B*)
+  0xF0; 0x80; 0x80; 0x80; 0xF0; (* C*)
+  0xE0; 0x90; 0x90; 0x90; 0xE0; (* D*)
+  0xF0; 0x80; 0xF0; 0x80; 0xF0; (* E*)
+  0xF0; 0x80; 0xF0; 0x80; 0x80  (* F*)
+] |> List.map (fun a -> [%u8 a])
 
 (* Load the font into memory *)
-let load_font font memory =  
-  List.iteri (fun i typ -> Bytes_U8.set memory i typ ) font
+let load_font ~font:tff ~memory:mem =  
+  List.iteri (fun i typ -> mem.(i) <- typ ) tff
 
 (* Load program into memory *)
 let load_program program memory =
@@ -52,7 +70,6 @@ type register =
    dt: Uint8.t;
    st: Uint8.t;
 }
-
 
 type _ opcode = 
   | LD_I : Uint12.t -> register opcode 
@@ -81,7 +98,6 @@ let int_of_list lst =
     | a :: b :: _ -> a * 16 + b
     | a :: _ ->  a
     | _ -> failwith "invalid format"
-
 
 let convert b1 b2 =
   let open Uint in
@@ -112,7 +128,6 @@ let init_registers () =
     st = [%u8 0x0];
     }
 
-let m = Array.make 4096 [%u8 0x0]
 
 type memory = Uint8.t array 
 
@@ -122,7 +137,6 @@ let draw_sprite vx vy width ~registers:reg ~memory:mem =
   let range = List.init width (fun i -> i) in  
   let sprite = List.map (fun i -> mem.(i) ) range in
   ()
-
 
 let eval : type a. a opcode -> register -> memory -> a = fun op registers memory ->
       match op with
@@ -153,7 +167,16 @@ let eval : type a. a opcode -> register -> memory -> a = fun op registers memory
 
 (* load fontset *)
 (* TODO *)
+
+let init_memory () =
+  let m = Array.make 4096 [%u8 0x0] in
+  load_font ~font:font_set ~memory:m;
+  m
+
 let emulate_cycle () = 
+  let m = init_memory () in
+  let instructions = [ LD_VX_KK ([%u4 0],[%u8 10]); LD_VX_KK ([%u4 1],[%u8 40]); DRAW ([%u4 0], [%u4 1], 3) ] in
+  let registers = init_registers () in
   ()
 
 let scale = 15 
@@ -163,8 +186,9 @@ let or_exit = function
   | Error (`Msg e) -> Sdl.log "%s" e; exit 1
   | Ok x -> x
 
+
 let setup_graphics () = 
-  let gfx = Array.init (64*32) (fun _ -> [%u1 0x1]) in
+  let gfx = Array.init (64*32) (fun _ -> [%u1 0b0]) in
   Sdl.init Sdl.Init.(video + events) |> or_exit;
   let w = Sdl.create_window ~w:(width * scale) ~h:(height * scale) "chip8" Sdl.Window.opengl |> or_exit in
   let render = Sdl.create_renderer w ~index:(-1) |> or_exit in 
@@ -178,6 +202,17 @@ let draw_flag = true
 let clear_graphics render = 
   Sdl.set_render_draw_color render 0 0 0 0 |> or_exit;
   Sdl.render_clear render |> or_exit
+let draw_screen render gfx = 
+  Sdl.set_render_draw_color render 255 0 0 0 |> or_exit;
+  gfx.(0) <- [%u1 0b1];
+  gfx |> Array.iteri (fun i b -> 
+      if (Uint1.to_int b = 0b1) then begin 
+        let rect = Sdl.Rect.create ~x:(scale * (i mod 64)) ~y:(scale * (i / 64)) ~w:scale ~h:scale in
+        Sdl.render_fill_rect render (Some rect) |> or_exit;
+      end 
+);
+  Sdl.render_present render
+
 
 let draw_rect render = 
   Sdl.set_render_draw_color render 255 0 0 0 |> or_exit;
@@ -187,5 +222,5 @@ let draw_rect render =
 
 let draw_graphics renderer gfx = 
   clear_graphics renderer;
-  draw_rect renderer
+  draw_screen renderer gfx
 
