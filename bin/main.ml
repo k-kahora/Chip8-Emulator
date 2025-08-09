@@ -57,7 +57,7 @@ let height = 32
 let game_loop () = 
   let render,gfx = Chip.setup_graphics () in
   let rec game_loop' () =  
-    Chip.emulate_cycle ();
+    let gfx = Chip.emulate_cycle () in
     if Chip.draw_flag then 
       (Chip.draw_graphics render gfx;
       game_loop' ())
@@ -66,6 +66,10 @@ let game_loop () =
   in
   game_loop' ()
 let _ = game_loop ()
+
+let render,gfx = Chip.setup_graphics ()
+let gfx = Chip.emulate_cycle () 
+let _ = Chip.draw_graphics render gfx
     
 
 

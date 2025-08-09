@@ -2,10 +2,10 @@
 
 let font_set = 
 [
-  0xF0; 0x90; 0x90; 0x90; 0xF0; (* 0*)
-  0x20; 0x60; 0x20; 0x20; 0x70; (* 1*)
-  0xF0; 0x10; 0xF0; 0x80; 0xF0; (* 2*)
-  0xF0; 0x10; 0xF0; 0x10; 0xF0; (* 3*)
+  0xF0; 0x90; 0x90; 0x90; 0xF0; (* 0 200 *)
+  0x20; 0x60; 0x20; 0x20; 0x70; (* 1 205*)
+  0xF0; 0x10; 0xF0; 0x80; 0xF0; (* 2 20A*)
+  0xF0; 0x10; 0xF0; 0x10; 0xF0; (* 3 20F*)
   0x90; 0x90; 0xF0; 0x10; 0x10; (* 4*)
   0xF0; 0x80; 0xF0; 0x10; 0xF0; (* 5*)
   0xF0; 0x80; 0xF0; 0x90; 0xF0; (* 6*)
@@ -51,17 +51,16 @@ type registers =
 }
 
 type _ arg = 
-  | V : Uint4.t -> Uint8.t arg
-  | Imm12 : Uint12.t -> Uint12.t arg
-  | Imm4 : Uint4.t -> Uint4.t arg
-  | Imm8 : Uint8.t -> Uint8.t arg
+  | V : Uint4.t arg -> Uint8.t arg
+  | Imm12 : int -> Uint12.t arg
+  | Imm4 : int -> Uint4.t arg
+  | Imm8 : int -> Uint8.t arg
 
-let eval_arg : type a. registers -> a arg -> a = fun reg arg ->
-  match arg with
-  | Imm12 a -> a
-  | Imm4 a -> a
-  | Imm8 a -> a
-  | V hex -> reg.v.(hex |> Uint4.to_int) 
+let rec eval_arg : type a. r:registers -> a arg -> a = fun ~r -> function
+  | Imm12 a -> [%u12 a]
+  | Imm4 a -> [%u4 a]
+  | Imm8 a -> [%u8 a]
+  | V hex -> r.v.(eval_arg ~r hex |> Uint4.to_int )
 
 type opcode = 
   | CLS
@@ -79,10 +78,10 @@ type view = {
     b : int;
     c : int;
     d : int;
-    x : Uint4.t;
-    y : Uint4.t;
-    nnn : Uint12.t;
-    kk : Uint8.t;
+    x : int;
+    y : int;
+    nnn : int;
+    kk : int;
 }
 
 let create_opcode_view opcode = 
@@ -90,9 +89,9 @@ let create_opcode_view opcode =
   let n2 q = q lsr 8 land 0xF in
   let n3 q = q lsr 4 land 0xF in
   let n4 q = q land 0xF in
-  let nnn q = [%u12 q land 0xFFF] in
-  let kk q = [%u8 q land 0xFF] in
-  opcode |> Uint16.to_int |> fun q -> {q; a = n1 q; b = n2 q; c = n3 q; d = n4 q; nnn = nnn q; kk = kk q; x = [%u4 n2 q]; y = [%u4 n3 q]}
+  let nnn q = q land 0xFFF in
+  let kk q = q land 0xFF in
+  opcode |> Uint16.to_int |> fun q -> {q; a = n1 q; b = n2 q; c = n3 q; d = n4 q; nnn = nnn q; kk = kk q; x = n2 q; y = n3 q}
 
 
 let[@ocaml.warning "-9"] convert b1 b2 =
@@ -104,12 +103,15 @@ let[@ocaml.warning "-9"] convert b1 b2 =
     | {q=0x00E0;nnn} -> JP (Imm12 nnn)
     | {a=0x1;nnn} -> JP (Imm12 nnn)
     | {a=0x6; x; kk} ->  LD_REG (Imm4 x, Imm8 kk) 
-    | {a=0x7; x; kk} -> ADD_REG (Imm4 x, V x, Imm8 kk )
+    | {a=0x7; x; kk} -> ADD_REG (Imm4 x, V (Imm4 x), Imm8 kk )
     | {a=0xA; nnn} -> LD_I (Imm12 view.nnn)
-    | {a=0xD; x;y;d} -> DRAW (V x, V y, d)
+    | {a=0xD; x;y;d} -> DRAW (V (Imm4 x), V (Imm4 y), d)
     | _ -> failwith "not yet implemented" 
 
 (* registers *)
+
+type memory = Uint8.t array 
+
 
 let init_registers () = 
   let v = Array.make 0xF [%u8 0x0] in
@@ -122,21 +124,30 @@ let init_registers () =
     st = [%u8 0x0];
     }
 
-
-type memory = Uint8.t array 
-
-let draw_sprite x y width ~registers:reg ~memory:mem = 
-  let x,y = eval_arg reg x, eval_arg reg y in
-  let starting_adress = reg.i |> Uint12.to_int in
-  let range = List.init width (fun i -> [%u12 i + starting_adress] |> Uint12.to_int) in
+let draw_sprite x y width ~registers:r ~memory:mem ~graphics:gfx = 
+  let x,y = eval_arg ~r x |> Uint8.to_int, eval_arg ~r y |> Uint8.to_int in
+  let starting_adress = r.i |> Uint12.to_int in
+  let range = List.init (width - 1) (fun i -> [%u12 i + starting_adress] |> Uint12.to_int) in
   let sprite = List.map (fun i -> mem.(i) ) range in
+  (* List.iter (fun a -> (Uint8.to_int a )|> Printf.printf "%#X\n" ) sprite; *)
+  (* print_endline ""; *)
+  (* List.iter (fun a -> (Uint8.to_int a ) land (0x80 lsr 0)  |> Printf.printf "%#X\n" ) sprite; *)
+  sprite |> List.iteri (fun j row ->
+    for bit = 0 to 8 do 
+      if ((row |> Uint8.to_int) land (0x80 lsr bit) ) <> 0x0 then
+        (*NOTE need to set carry register*)
+        (* gfx.(x + bit) <- gfx.(x + bit) |> Uint1.to_int |> ( lxor ) 0b1 |> Uint1.of_int *)
+        (* gfx.(x + bit) <- gfx.(x + bit) |> Uint1.to_int |> Uint1.of_int *)
+        gfx.(x + bit + ((j + y) * 64)) <- [%u1 0b1]
+    done
+  );
   ()
 
-let eval opcode ~registers ~memory ~graphics = 
+let eval opcode ~registers:r ~memory ~graphics = 
   match opcode with
-  | DRAW (x, y, width) -> draw_sprite x y width ~registers ~memory
-  | _ -> failwith "failed"
-
+  | DRAW (x, y, width) -> draw_sprite x y width ~registers:r ~memory ~graphics
+  | LD_REG (x, value) -> r.v.(eval_arg ~r x |> Uint4.to_int) <- eval_arg ~r value 
+  | _ -> failwith "Not yet implemnted"
 (* clear display *)
 (* clear stack *)
 (* clear registers V0-VF *)
@@ -171,13 +182,14 @@ let setup_graphics () =
 let draw_flag = true
 
 
-let emulate_cycle () = 
-  let instructions = [LD_REG ( Imm4 [%u4 0x0], Imm8 [%u8 20]); LD_REG (Imm4 [%u4 0x1], Imm8 [%u8 20]); DRAW (V [%u4 0], V [%u4 1], 6) ] in
-  let m = init_memory () in
-  let _,graphics = setup_graphics () in
-  let registers = init_registers () in
-  List.iter (fun op -> eval op ~registers ~graphics ~memory:m ) instructions
+let instructions = [LD_REG ( Imm4 0x0, Imm8 0); LD_REG (Imm4 0x1, Imm8 0); DRAW (V (Imm4 0x0), V (Imm4 0x0), 6) ] 
+let m = init_memory () 
+let _,graphics = setup_graphics () 
+let registers = init_registers () 
   
+let emulate_cycle () = 
+  List.iter (fun op -> eval op ~registers ~graphics ~memory:m ) instructions;
+  graphics
 
 let clear_graphics render = 
   Sdl.set_render_draw_color render 0 0 0 0 |> or_exit;
