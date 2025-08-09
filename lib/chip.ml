@@ -62,7 +62,7 @@ let merge_opcodes b1 b2 =
 
 open Uint
 
-type register = 
+type registers = 
   {v: Uint8.t array;
    i: Uint12.t;
    pc: Uint16.t;
@@ -71,56 +71,92 @@ type register =
    st: Uint8.t;
 }
 
-type _ opcode = 
-  | LD_I : Uint12.t -> register opcode 
-  | CLS : unit opcode
-  | RET : Uint8.t opcode
-  | SYS : Uint12.t -> unit opcode
-  | JP : Uint12.t -> register opcode
-  | ADD : Uint4.t * Uint4.t -> Uint4.t opcode
-  | ADD_V : Uint4.t * Uint8.t -> unit opcode 
-  | DRAW : Uint4.t * Uint4.t * int -> unit opcode
-  | LD_VX_KK : Uint4.t * Uint8.t -> unit opcode
-type any_opcode = Any : 'a opcode -> any_opcode
+type _ arg = 
+  | V : Uint4.t -> Uint8.t arg
+  | Imm12 : Uint12.t -> Uint12.t arg
+  | Imm4 : Uint4.t -> Uint4.t arg
+  | Imm8 : Uint8.t -> Uint8.t arg
 
-let convert_2byte_list (opcode: Uint.Uint16.t) = 
-  let q = opcode |> Uint.Uint16.to_int in
-  let a = [%u4 q land 0xF000 ] in
-  let b = [%u4 q land 0xFF00 ] in
-  let c = [%u4 q land 0xF0F0 ] in
-  let d = [%u4 q land 0xF00F ] in
-  [a;b;c;d] |> List.map (Uint.Uint4.to_int) 
+let eval_arg : type a. registers -> a arg -> a = fun reg arg ->
+  match arg with
+  | Imm12 a -> a
+  | Imm4 a -> a
+  | Imm8 a -> a
+  | V hex -> reg.v.(hex |> Uint4.to_int) 
 
-let int_of_list lst = 
-  match lst with
-    | a :: b :: c :: d :: _-> a * 16 * 16 * 16 + b * 16 * 16 + c * 16 + d
-    | a :: b :: c :: _ -> a * 16 * 16 + b * 16 + c 
-    | a :: b :: _ -> a * 16 + b
-    | a :: _ ->  a
-    | _ -> failwith "invalid format"
+type opcode = 
+  | CLS
+  | JP of Uint12.t arg
+  | LD_REG of Uint4.t arg * Uint8.t arg
+  | ADD_REG of Uint4.t arg * Uint8.t arg * Uint8.t arg
+  | LD_I of Uint12.t arg
+  | DRAW of Uint8.t arg * Uint8.t arg * int
 
-let convert b1 b2 =
-  let open Uint in
-  let opcode = merge_opcodes b1 b2 |> convert_2byte_list in
-  if List.length opcode <> 4 then failwith "asset list should be of size 4";
+let eval opcode ~registers:reg = 
   match opcode with
-    | 0xA :: rest -> Any (LD_I [%u12 int_of_list rest])
-    | 0x0 :: 0x0 :: 0xE :: 0xE :: _-> Any RET
-    | 0x0 :: 0x0 :: 0x0 :: 0x0 :: _ -> Any CLS
-    | 0x0 :: n -> Any (SYS [%u12 int_of_list n])
-    | 0x1 :: n -> Any (JP [%u12 int_of_list n])
-    | 0x8 :: vx :: vy :: 0x4 :: _ -> Any (ADD ([%u4 vx], [%u4 vy]))
-    | 0xD :: vx :: vy :: width :: _ -> Any (DRAW ([%u4 vx], [%u4 vy], width))
-    | 0x7 :: vx :: kk -> Any (ADD_V ([%u4 vx], [%u8 int_of_list kk]))
-    | 0x6 :: vx :: kk -> Any (LD_VX_KK ([%u4 vx], [%u8 int_of_list kk]))
+  | DRAW (x, y, width) -> let x,y = eval_arg reg x, eval_arg reg y in let _ = (width,x,y) in reg
+  | _ -> failwith "failed"
+
+(* TODO restirct the type to things other than int *)
+type view = {
+    q : int;
+    a : int;
+    b : int;
+    c : int;
+    d : int;
+    x : Uint4.t;
+    y : Uint4.t;
+    nnn : Uint12.t;
+    kk : Uint8.t;
+}
+
+let create_opcode_view opcode = 
+  let n1 q = q lsr 12 land 0xF in
+  let n2 q = q lsr 8 land 0xF in
+  let n3 q = q lsr 4 land 0xF in
+  let n4 q = q land 0xF in
+  let nnn q = [%u12 q land 0xFFF] in
+  let kk q = [%u8 q land 0xFF] in
+  opcode |> Uint16.to_int |> fun q -> {q; a = n1 q; b = n2 q; c = n3 q; d = n4 q; nnn = nnn q; kk = kk q; x = [%u4 n2 q]; y = [%u4 n3 q]}
+
+
+let[@ocaml.warning "-9"] convert b1 b2 =
+  let open Uint in
+  (* let opcode = merge_opcodes b1 b2 |> convert_2byte_list in *)
+  let opcode = merge_opcodes b1 b2 in
+  let view = create_opcode_view opcode in
+  match view with
+    | {q=0x00E0;nnn} -> JP (Imm12 nnn)
+    | {a=0x1;nnn} -> JP (Imm12 nnn)
+    | {a=0x6; x; kk} ->  LD_REG (Imm4 x, Imm8 kk) 
+    | {a=0x7; x; kk} -> ADD_REG (Imm4 x, V x, Imm8 kk )
+    | {a=0xA; nnn} -> LD_I (Imm12 view.nnn)
+    | {a=0xD; x;y;d} -> DRAW (V x, V y, d)
     | _ -> failwith "not yet implemented" 
+
+  
+(* let convert b1 b2 = *)
+(*   let open Uint in *)
+(*   (\* let opcode = merge_opcodes b1 b2 |> convert_2byte_list in *\) *)
+(*   let opcode = merge_opcodes b1 b2 in *)
+(*   let view = create_opcode_view opcode in *)
+(*   match Uint4.(to_int view.a, to_int view.b, to_int view.c, to_int view.d) with *)
+(*     | 0x0,0x0,0xE,0x0 -> JP (Imm12 view.nnn) *)
+(*     | 0x1,_,_,_ -> JP (Imm12 view.nnn) *)
+(*     | 0x6,_,_,_ ->  LD_REG (Imm4 view.x, Imm8 view.kk)  *)
+(*     | 0x7,_,_,_ -> ADD_REG (Imm4 view.x, V [%u4 x], Imm8 view.kk ) *)
+(*     | 0xA,_,_,_ -> LD_I (Imm12 view.nnn) *)
+(*     | _ -> failwith "not yet implemented"  *)
 
 (* registers *)
 let v = Bytes_U8.make 0xF [%u8 0x0]
 
 let init_registers () = 
+  let v = Array.make 0xF [%u8 0x0] in
+  v.(0) <- [%u8 5];
+  v.(1) <- [%u8 6];
   {
-    v = Array.make 0xF [%u8 0x0];
+    v;
     i = [%u12 0x0];
     pc = [%u16 0x200];
     sp = [%u8 0x0];
@@ -131,26 +167,11 @@ let init_registers () =
 
 type memory = Uint8.t array 
 
-  
 let draw_sprite vx vy width ~registers:reg ~memory:mem = 
   let x,y = [%exp_u8 reg.v.(vx |> Uint4.to_int) land 63], [%exp_u8 reg.v.(vy |> Uint4.to_int) land 32] in
   let range = List.init width (fun i -> i) in  
   let sprite = List.map (fun i -> mem.(i) ) range in
   ()
-
-let eval : type a. a opcode -> register -> memory -> a = fun op registers memory ->
-      match op with
-      (* | CLS -> () *)
-      (* | ADD (vx, vy) -> [%exp_u4 vx + vy] *)
-      | LD_I addr -> {registers with i=addr}
-      | JP addr -> {registers with pc=[%exp_u16 Uint12.to_int addr |> Uint16.of_int]}
-      | LD_VX_KK (reg,value) -> 
-         registers.v.(reg |> Uint4.to_int) <- value
-      | ADD_V (reg, value) ->
-         let r = reg |> Uint4.to_int in
-         registers.v.(r) <- [%exp_u8 registers.v.(r) + value]
-      | DRAW (vx, vy, width) as info -> draw_sprite vx vy width ~registers ~memory
-      | _ -> failwith "no match"
 
 (* let decode op registers =  *)
 (*     let (Any _op) = convert [%u8 0x00] [%u8 0xE0] in *)
@@ -175,9 +196,11 @@ let init_memory () =
 
 let emulate_cycle () = 
   let m = init_memory () in
-  let instructions = [ LD_VX_KK ([%u4 0],[%u8 10]); LD_VX_KK ([%u4 1],[%u8 40]); DRAW ([%u4 0], [%u4 1], 3) ] in
   let registers = init_registers () in
-  ()
+  let (w,x,y) = eval (DRAW (V [%u4 0], V [%u4 1], 1000)) ~registers in
+  
+  Uint8.to_string x |> print_endline;
+  Uint8.to_string y |> print_endline
 
 let scale = 15 
 let width, height = 64, 32 
