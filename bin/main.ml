@@ -65,18 +65,12 @@ let game_loop () =
       game_loop' ()
   in
   game_loop' ()
-let _ = game_loop ()
+(* let _ = game_loop () *)
 
-let render,gfx = Chip.setup_graphics ()
-let gfx = Chip.emulate_cycle () 
-let _ = Chip.draw_graphics render gfx
+(* let render,gfx = Chip.setup_graphics () *)
+(* let gfx = Chip.emulate_cycle ()  *)
+(* let _ = Chip.draw_graphics render gfx *)
     
 
-
-
-
-
-
-
-
+(* let _ = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" |> Bytes.iter (fun a -> int_of_char a |> Printf.printf "%2.2X\n") *)
 (* let gfx = Array.init (width * height) (fun i -> 0) *)

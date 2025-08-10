@@ -38,7 +38,6 @@ let merge_opcodes b1 b2 =
 (* Starting Instructions *)
 (* and then do the ibm logo test *)
 
-
 open Uint
 
 type registers = 
@@ -62,6 +61,7 @@ let rec eval_arg : type a. r:registers -> a arg -> a = fun ~r -> function
   | Imm8 a -> [%u8 a]
   | V hex -> r.v.(eval_arg ~r hex |> Uint4.to_int )
 
+(* some ppx so I can call these like functions not constructors *)
 type opcode = 
   | CLS
   | JP of Uint12.t arg
@@ -69,7 +69,6 @@ type opcode =
   | ADD_REG of Uint4.t arg * Uint8.t arg * Uint8.t arg
   | LD_I of Uint12.t arg
   | DRAW of Uint8.t arg * Uint8.t arg * int
-
 
 (* TODO restirct the type to things other than int *)
 type view = {
@@ -110,8 +109,6 @@ let[@ocaml.warning "-9"] convert b1 b2 =
 
 (* registers *)
 
-type memory = Uint8.t array 
-
 
 let init_registers () = 
   let v = Array.make 0xF [%u8 0x0] in
@@ -129,16 +126,13 @@ let draw_sprite x y width ~registers:r ~memory:mem ~graphics:gfx =
   let starting_adress = r.i |> Uint12.to_int in
   let range = List.init (width - 1) (fun i -> [%u12 i + starting_adress] |> Uint12.to_int) in
   let sprite = List.map (fun i -> mem.(i) ) range in
-  (* List.iter (fun a -> (Uint8.to_int a )|> Printf.printf "%#X\n" ) sprite; *)
-  (* print_endline ""; *)
-  (* List.iter (fun a -> (Uint8.to_int a ) land (0x80 lsr 0)  |> Printf.printf "%#X\n" ) sprite; *)
   sprite |> List.iteri (fun j row ->
     for bit = 0 to 8 do 
       if ((row |> Uint8.to_int) land (0x80 lsr bit) ) <> 0x0 then
         (*NOTE need to set carry register*)
-        (* gfx.(x + bit) <- gfx.(x + bit) |> Uint1.to_int |> ( lxor ) 0b1 |> Uint1.of_int *)
-        (* gfx.(x + bit) <- gfx.(x + bit) |> Uint1.to_int |> Uint1.of_int *)
-        gfx.(x + bit + ((j + y) * 64)) <- [%u1 0b1]
+        let position = x + bit + ((y + j) * 64) in
+        gfx.(position) <- [%u1 (gfx.(position) |> Uint1.to_int) lxor 0b1]
+        (* gfx.(position) <- [%u1 0b1] *)
     done
   );
   ()
@@ -148,12 +142,6 @@ let eval opcode ~registers:r ~memory ~graphics =
   | DRAW (x, y, width) -> draw_sprite x y width ~registers:r ~memory ~graphics
   | LD_REG (x, value) -> r.v.(eval_arg ~r x |> Uint4.to_int) <- eval_arg ~r value 
   | _ -> failwith "Not yet implemnted"
-(* clear display *)
-(* clear stack *)
-(* clear registers V0-VF *)
-(* clear memory *)
-
-(* load fontset *)
 (* TODO *)
 
 let init_memory () =
@@ -181,9 +169,15 @@ let setup_graphics () =
   (render, gfx)
 let draw_flag = true
 
+let load_program rom memory = 
+  let rom_length = Array.length rom in
+  Array.blit rom 0 memory 0x200 rom_length;
+  memory
 
 let instructions = [LD_REG ( Imm4 0x0, Imm8 5); LD_REG (Imm4 0x1, Imm8 5); DRAW (V (Imm4 0x0), V (Imm4 0x0), 6) ] 
-let m = init_memory () 
+let rom = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8"
+let m = init_memory () |> load_program rom
+let () = Array.iter (fun b -> Uint8.to_int b |> Printf.printf "%#2.2X\n" ) m
 let _,graphics = setup_graphics () 
 let registers = init_registers () 
   

@@ -1,6 +1,13 @@
 (executable
  (public_name chip8)
- (name main)
  ; (preprocess (pps chip8_ppx ppxlib.metaquot))
+ (name main) 
  (preprocess (pps ppxlib.metaquot chip8_ppx))
  (libraries chip8 ppxlib stdint base tsdl))
+
+(executable
+ (public_name read_rom)
+ ; (preprocess (pps chip8_ppx ppxlib.metaquot))
+ (name read_rom)) 
+ ; (preprocess (pps ppxlib.metaquot chip8_ppx))
+ ; (libraries chip8 ppxlib stdint base tsdl))
