@@ -3,6 +3,7 @@
 open Chip8
 
 let last_tick = ref 0.
+let tick_speed = 1./.200.
 
 let scale = 15
 let width = 64
@@ -57,11 +58,15 @@ let height = 32
 let game_loop () = 
   let render,gfx,registers = Chip.setup_graphics () in
   let rec game_loop' gfx registers =  
+    if Unix.gettimeofday () -. !last_tick >= tick_speed then (
     let gfx, registers = Chip.tick gfx registers in
+    last_tick := Unix.gettimeofday ();
     if Chip.draw_flag then 
       (Chip.draw_graphics render gfx;
       game_loop' gfx registers)
     else
+      game_loop' gfx registers
+    ) else
       game_loop' gfx registers
   in
   game_loop' gfx registers 

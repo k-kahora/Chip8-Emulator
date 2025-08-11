@@ -98,7 +98,6 @@ let[@ocaml.warning "-9"] read memory pc =
   (* let opcode = merge_opcodes b1 b2 |> convert_2byte_list in *)
   let opcode = merge_opcodes b1 b2 in
   let view = create_opcode_view opcode in
-  Printf.printf "opocde -> %X\n" (opcode |> Uint16.to_int);
   match view with
     | {q=0x00E0} -> CLS
     | {a=0x1;nnn} -> JP (Imm12 nnn)
@@ -123,11 +122,11 @@ let init_registers () =
 let draw_sprite x y width ~registers:r ~memory:mem ~graphics:gfx = 
   let x,y = eval_arg ~r x |> Uint8.to_int, eval_arg ~r y |> Uint8.to_int in
   let starting_adress = r.i |> Uint12.to_int in
-  let range = List.init (width - 1) (fun i -> [%u12 i + starting_adress] |> Uint12.to_int) in
+  let range = List.init width (fun i -> [%u12 i + starting_adress] |> Uint12.to_int) in
   let sprite = List.map (fun i -> mem.(i) ) range in
   sprite |> List.iteri (fun j row ->
     for bit = 0 to 8 do 
-      if ((row |> Uint8.to_int) land (0x80 lsr bit) ) <> 0x0 then
+      if ((row |> Uint8.to_int) land (0b10000000 lsr bit) ) <> 0x0 then
         (*NOTE need to set carry register*)
         let position = x + bit + ((y + j) * 64) in
         gfx.(position) <- [%u1 (gfx.(position) |> Uint1.to_int) lxor 0b1]
@@ -137,7 +136,6 @@ let draw_sprite x y width ~registers:r ~memory:mem ~graphics:gfx =
   ()
 
 let eval opcode ~registers:r ~memory ~graphics = 
-  r.pc |> Uint16.to_int |> Printf.printf "pc -> %X";
   (* print_int 10; *)
   (* NOTE despartly need a ppx to print out instructions so I know which one I am missing in a match statement *)
   match opcode with
@@ -178,7 +176,6 @@ let load_program rom memory =
 let instructions = [LD_REG ( Imm4 0x0, Imm8 5); LD_REG (Imm4 0x1, Imm8 5); DRAW (V (Imm4 0x0), V (Imm4 0x0), 6) ] 
 let rom = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8"
 let m = init_memory () |> load_program rom
-(* let () = Array.iter (fun b -> Uint8.to_int b |> Printf.printf "%#2.2X\n" ) m *)
 let registers = init_registers () 
 
 
@@ -198,7 +195,6 @@ let clear_graphics render =
 
 let draw_screen render gfx = 
   Sdl.set_render_draw_color render 255 0 0 0 |> or_exit;
-  gfx.(0) <- [%u1 0b1];
   gfx |> Array.iteri (fun i b -> 
       if (Uint1.to_int b = 0b1) then begin 
         let rect = Sdl.Rect.create ~x:(scale * (i mod 64)) ~y:(scale * (i / 64)) ~w:scale ~h:scale in
@@ -218,12 +214,14 @@ let tick graphics registers  =
 
 
 let draw_rect render = 
-  Sdl.set_render_draw_color render 255 0 0 0 |> or_exit;
-  let rect = Sdl.Rect.create ~x:0 ~y:0 ~w:(10 * scale) ~h:(10 * scale) in 
+  Sdl.set_render_draw_color render 0 0 255 0 |> or_exit;
+  let rect = Sdl.Rect.create ~x:(63 * scale) ~y:(31 * scale) ~w:(5 * scale) ~h:(5 * scale) in 
   Sdl.render_fill_rect render (Some rect) |> or_exit;
   Sdl.render_present render
 
 let draw_graphics renderer gfx = 
   clear_graphics renderer;
-  draw_screen renderer gfx
+  draw_screen renderer gfx;
+  draw_rect renderer
+
 
