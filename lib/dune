@@ -1,6 +1,6 @@
 (library
  (name chip8)
   (preprocess (pps chip8_ppx))
-  (modules uint chip read_rom)
+  (modules uint chip read_rom memory instruction opcode_types registers eval)
    (libraries tsdl)
 )

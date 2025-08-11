@@ -57,9 +57,11 @@ let height = 32
 (* (\*   done *\) *)
 let game_loop () = 
   let render,gfx,registers = Chip.setup_graphics () in
+  let rom = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" in
+  let memory = Memory.load_program rom in
   let rec game_loop' gfx registers =  
     if Unix.gettimeofday () -. !last_tick >= tick_speed then (
-    let gfx, registers = Chip.tick gfx registers in
+    let gfx, registers = Chip.tick gfx registers memory in
     last_tick := Unix.gettimeofday ();
     if Chip.draw_flag then 
       (Chip.draw_graphics render gfx;

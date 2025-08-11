@@ -1,0 +1,44 @@
+open Instruction
+open Uint
+open Registers
+
+let rec eval_arg : type a. r:registers -> a arg -> a = fun ~r -> function
+  | Imm12 a -> [%u12 a]
+  | Imm4 a -> [%u4 a]
+  | Imm8 a -> [%u8 a]
+  | V hex -> r.v.(eval_arg ~r hex |> Uint4.to_int )
+
+let draw_sprite x y width ~registers:r ~memory:mem ~graphics:gfx = 
+  let x,y = eval_arg ~r x |> Uint8.to_int, eval_arg ~r y |> Uint8.to_int in
+  let starting_adress = r.i |> Uint12.to_int in
+  let range = List.init width (fun i -> [%u12 i + starting_adress] |> Uint12.to_int) in
+  let sprite = List.map (fun i -> mem.(i) ) range in
+  sprite |> List.iteri (fun j row ->
+    for bit = 0 to 8 do 
+      if ((row |> Uint8.to_int) land (0b10000000 lsr bit) ) <> 0x0 then
+        (*NOTE need to set carry register*)
+        let position = x + bit + ((y + j) * 64) in
+        gfx.(position) <- [%u1 (gfx.(position) |> Uint1.to_int) lxor 0b1]
+        (* gfx.(position) <- [%u1 0b1] *)
+    done
+  )
+
+
+let eval opcode ~registers:r ~memory ~graphics = 
+  (* print_int 10; *)
+  (* NOTE despartly need a ppx to print out instructions so I know which one I am missing in a match statement *)
+  match opcode with
+  | DRAW (x, y, width) -> draw_sprite x y width ~registers:r ~memory ~graphics; (r,`Next)
+  | LD_REG (x, value) -> r.v.(eval_arg ~r x |> Uint4.to_int) <- eval_arg ~r value ; (r, `Next)
+  | CLS -> (); (r, `Next) (* Set gfx to all 0 here *)
+  | JP x -> let pc = [%u16 eval_arg ~r x |> Uint12.to_int] in ({r with pc}, `Skip)
+  | LD_I addr -> ({r with i=(eval_arg ~r addr)}, `Next)
+  | ADD_REG (a, b, c) -> 
+     (
+       let v_addr,v_value,value = eval_arg ~r a, eval_arg ~r b, eval_arg ~r c in
+       r.v.(v_addr |> Uint4.to_int) <- [%exp_u8 v_value + value ];
+       (r, `Next)
+     )
+  (* | _ -> failwith "Not yet implemnted" *)
+(* TODO *)
+

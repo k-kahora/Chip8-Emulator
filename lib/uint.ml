@@ -22,10 +22,10 @@ module type UINT = sig
   val ( lor ) : t -> t -> t
   val logand : t -> t -> t
   val ( land) : t -> t -> t
-  val shift_right : t -> int -> t
-  val ( lsr ) : int -> t -> t
-  val shift_left : int -> t -> t
-  val ( lsl ) : int -> t -> t
+  val shift_right : int -> t -> t
+  val ( lsr ) : t -> int -> t
+  val shift_left : t -> int -> t
+  val ( lsl ) : t -> int -> t
 end
 
 module MakeUINT (Max : sig val max : int end) : UINT = struct
@@ -52,10 +52,10 @@ module MakeUINT (Max : sig val max : int end) : UINT = struct
     let a, b = a |> to_int, b |> to_int in 
     a land b |> of_int
   let ( land ) = logand
-  let shift_right shift a =
+  let shift_right a shift =
     (to_int a) lsr shift |> of_int
   let ( lsr ) = shift_right
-  let shift_left shift a =
+  let shift_left a shift =
     (to_int a) lsl shift |> of_int
   let ( lsl ) = shift_left
 end
