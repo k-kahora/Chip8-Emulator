@@ -92,23 +92,22 @@ let create_opcode_view opcode =
   let kk q = q land 0xFF in
   opcode |> Uint16.to_int |> fun q -> {q; a = n1 q; b = n2 q; c = n3 q; d = n4 q; nnn = nnn q; kk = kk q; x = n2 q; y = n3 q}
 
-
-let[@ocaml.warning "-9"] convert b1 b2 =
+let[@ocaml.warning "-9"] read memory pc =
   let open Uint in
+  let b1,b2 = memory.(pc |> Uint16.to_int), memory.([%exp_u16 pc + 1] |> Uint16.to_int) in
   (* let opcode = merge_opcodes b1 b2 |> convert_2byte_list in *)
   let opcode = merge_opcodes b1 b2 in
   let view = create_opcode_view opcode in
+  Printf.printf "opocde -> %X\n" (opcode |> Uint16.to_int);
   match view with
-    | {q=0x00E0;nnn} -> JP (Imm12 nnn)
+    | {q=0x00E0} -> CLS
     | {a=0x1;nnn} -> JP (Imm12 nnn)
     | {a=0x6; x; kk} ->  LD_REG (Imm4 x, Imm8 kk) 
     | {a=0x7; x; kk} -> ADD_REG (Imm4 x, V (Imm4 x), Imm8 kk )
     | {a=0xA; nnn} -> LD_I (Imm12 view.nnn)
     | {a=0xD; x;y;d} -> DRAW (V (Imm4 x), V (Imm4 y), d)
     | _ -> failwith "not yet implemented" 
-
 (* registers *)
-
 
 let init_registers () = 
   let v = Array.make 0xF [%u8 0x0] in
@@ -138,10 +137,22 @@ let draw_sprite x y width ~registers:r ~memory:mem ~graphics:gfx =
   ()
 
 let eval opcode ~registers:r ~memory ~graphics = 
+  r.pc |> Uint16.to_int |> Printf.printf "pc -> %X";
+  (* print_int 10; *)
+  (* NOTE despartly need a ppx to print out instructions so I know which one I am missing in a match statement *)
   match opcode with
-  | DRAW (x, y, width) -> draw_sprite x y width ~registers:r ~memory ~graphics
-  | LD_REG (x, value) -> r.v.(eval_arg ~r x |> Uint4.to_int) <- eval_arg ~r value 
-  | _ -> failwith "Not yet implemnted"
+  | DRAW (x, y, width) -> draw_sprite x y width ~registers:r ~memory ~graphics; (r,`Next)
+  | LD_REG (x, value) -> r.v.(eval_arg ~r x |> Uint4.to_int) <- eval_arg ~r value ; (r, `Next)
+  | CLS -> (); (r, `Next) (* Set gfx to all 0 here *)
+  | JP x -> let pc = [%u16 eval_arg ~r x |> Uint12.to_int] in ({r with pc}, `Skip)
+  | LD_I addr -> ({r with i=(eval_arg ~r addr)}, `Next)
+  | ADD_REG (a, b, c) -> 
+     (
+       let v_addr,v_value,value = eval_arg ~r a, eval_arg ~r b, eval_arg ~r c in
+       r.v.(v_addr |> Uint4.to_int) <- [%exp_u8 v_value + value ];
+       (r, `Next)
+     )
+  (* | _ -> failwith "Not yet implemnted" *)
 (* TODO *)
 
 let init_memory () =
@@ -157,16 +168,6 @@ let or_exit = function
   | Error (`Msg e) -> Sdl.log "%s" e; exit 1
   | Ok x -> x
 
-
-let setup_graphics () = 
-  let gfx = Array.init (64*32) (fun _ -> [%u1 0b0]) in
-  Sdl.init Sdl.Init.(video + events) |> or_exit;
-  let w = Sdl.create_window ~w:(width * scale) ~h:(height * scale) "chip8" Sdl.Window.opengl |> or_exit in
-  let render = Sdl.create_renderer w ~index:(-1) |> or_exit in 
-  (* Sdl.render_clear render |> or_exit; *)
-  (* clear_graphics render; *)
-  (* draw_rect render; *)
-  (render, gfx)
 let draw_flag = true
 
 let load_program rom memory = 
@@ -177,17 +178,24 @@ let load_program rom memory =
 let instructions = [LD_REG ( Imm4 0x0, Imm8 5); LD_REG (Imm4 0x1, Imm8 5); DRAW (V (Imm4 0x0), V (Imm4 0x0), 6) ] 
 let rom = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8"
 let m = init_memory () |> load_program rom
-let () = Array.iter (fun b -> Uint8.to_int b |> Printf.printf "%#2.2X\n" ) m
-let _,graphics = setup_graphics () 
+(* let () = Array.iter (fun b -> Uint8.to_int b |> Printf.printf "%#2.2X\n" ) m *)
 let registers = init_registers () 
-  
-let emulate_cycle () = 
-  List.iter (fun op -> eval op ~registers ~graphics ~memory:m ) instructions;
-  graphics
+
+
+let setup_graphics () = 
+  let gfx = Array.init (64*32) (fun _ -> [%u1 0b0]) in
+  Sdl.init Sdl.Init.(video + events) |> or_exit;
+  let w = Sdl.create_window ~w:(width * scale) ~h:(height * scale) "chip8" Sdl.Window.opengl |> or_exit in
+  let render = Sdl.create_renderer w ~index:(-1) |> or_exit in 
+  (* Sdl.render_clear render |> or_exit; *)
+  (* clear_graphics render; *)
+  (* draw_rect render; *)
+  (render, gfx, registers)
 
 let clear_graphics render = 
   Sdl.set_render_draw_color render 0 0 0 0 |> or_exit;
   Sdl.render_clear render |> or_exit
+
 let draw_screen render gfx = 
   Sdl.set_render_draw_color render 255 0 0 0 |> or_exit;
   gfx.(0) <- [%u1 0b1];
@@ -198,6 +206,15 @@ let draw_screen render gfx =
       end 
 );
   Sdl.render_present render
+let increment_pc (reg, instruction) = 
+    match instruction with
+    | `Next -> {reg with pc=[%exp_u16 reg.pc + 2]}
+    | `Skip -> {reg with pc=[%exp_u16 reg.pc]}
+
+let tick graphics registers  = 
+  let instruction = read m registers.pc in 
+  let r = eval instruction ~registers ~graphics ~memory:m |> increment_pc in
+  (graphics,r)
 
 
 let draw_rect render = 

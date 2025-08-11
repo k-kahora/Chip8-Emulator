@@ -55,22 +55,22 @@ let height = 32
 (* (\*     chip8.set_keys () *\) *)
 (* (\*   done *\) *)
 let game_loop () = 
-  let render,gfx = Chip.setup_graphics () in
-  let rec game_loop' () =  
-    let gfx = Chip.emulate_cycle () in
+  let render,gfx,registers = Chip.setup_graphics () in
+  let rec game_loop' gfx registers =  
+    let gfx, registers = Chip.tick gfx registers in
     if Chip.draw_flag then 
       (Chip.draw_graphics render gfx;
-      game_loop' ())
+      game_loop' gfx registers)
     else
-      game_loop' ()
+      game_loop' gfx registers
   in
-  game_loop' ()
-(* let _ = game_loop () *)
+  game_loop' gfx registers 
+let _ = game_loop ()
 
 (* let render,gfx = Chip.setup_graphics () *)
 (* let gfx = Chip.emulate_cycle ()  *)
 (* let _ = Chip.draw_graphics render gfx *)
     
 
-(* let _ = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" |> Bytes.iter (fun a -> int_of_char a |> Printf.printf "%2.2X\n") *)
+(* let _ = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" |> Array.iter (fun a -> Uint.Uint8.to_int a |> Printf.printf "%2.2X\n") *)
 (* let gfx = Array.init (width * height) (fun i -> 0) *)
