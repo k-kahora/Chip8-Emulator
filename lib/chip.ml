@@ -52,7 +52,8 @@ let draw_screen render gfx =
 let increment_pc (reg, instruction) = 
     match instruction with
     | `Next -> {reg with pc=[%exp_u16 reg.pc + 2]}
-    | `Skip -> {reg with pc=[%exp_u16 reg.pc]}
+    | `Skip -> {reg with pc=[%exp_u16 reg.pc + 4]}
+    | `Nothing -> reg
 
 let tick graphics registers memory = 
   let instruction = Instruction.read memory registers.pc in 
@@ -69,6 +70,6 @@ let draw_rect render =
 let draw_graphics renderer gfx = 
   clear_graphics renderer;
   draw_screen renderer gfx;
-  draw_rect renderer
+  (* draw_rect renderer *)
 
 

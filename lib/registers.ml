@@ -13,7 +13,7 @@ let init_registers () =
   let v = Array.make 0xF [%u8 0x0] in
   {
     v;
-    i = [%u12 75];
+    i = [%u12 0];
     pc = [%u16 0x200];
     sp = [%u8 0x0];
     dt = [%u8 0x0];

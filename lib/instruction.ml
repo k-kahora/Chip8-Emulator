@@ -46,5 +46,8 @@ let[@ocaml.warning "-9"] read memory pc =
     | {a=0x7; x; kk} -> ADD_REG (Imm4 x, V (Imm4 x), Imm8 kk )
     | {a=0xA; nnn} -> LD_I (Imm12 view.nnn)
     | {a=0xD; x;y;d} -> DRAW (V (Imm4 x), V (Imm4 y), d)
+    | {a=0x3; x;kk} -> SE (V (Imm4 x), Imm8 kk )
+    | {a=0x4; x;kk} -> SNE (V (Imm4 x), Imm8 kk )
+    | {a=0x5; x;y;} -> SE_X_Y (V (Imm4 x), V (Imm4 y) )
     | _ -> failwith "not yet implemented" 
 (* registers *)

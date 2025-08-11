@@ -13,3 +13,6 @@ type opcode =
   | ADD_REG of Uint4.t arg * Uint8.t arg * Uint8.t arg
   | LD_I of Uint12.t arg
   | DRAW of Uint8.t arg * Uint8.t arg * int
+  | SE of Uint8.t arg * Uint8.t arg
+  | SNE of Uint8.t arg * Uint8.t arg
+  | SE_X_Y of Uint8.t arg * Uint8.t arg

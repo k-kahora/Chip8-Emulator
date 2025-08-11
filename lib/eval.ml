@@ -31,7 +31,7 @@ let eval opcode ~registers:r ~memory ~graphics =
   | DRAW (x, y, width) -> draw_sprite x y width ~registers:r ~memory ~graphics; (r,`Next)
   | LD_REG (x, value) -> r.v.(eval_arg ~r x |> Uint4.to_int) <- eval_arg ~r value ; (r, `Next)
   | CLS -> (); (r, `Next) (* Set gfx to all 0 here *)
-  | JP x -> let pc = [%u16 eval_arg ~r x |> Uint12.to_int] in ({r with pc}, `Skip)
+  | JP x -> let pc = [%u16 eval_arg ~r x |> Uint12.to_int] in ({r with pc}, `Nothing)
   | LD_I addr -> ({r with i=(eval_arg ~r addr)}, `Next)
   | ADD_REG (a, b, c) -> 
      (
@@ -40,5 +40,11 @@ let eval opcode ~registers:r ~memory ~graphics =
        (r, `Next)
      )
   (* | _ -> failwith "Not yet implemnted" *)
+  | SE (a,b) -> let vx, value = eval_arg ~r a, eval_arg ~r b in
+                if Uint8.(vx = value) then (r,`Next) else (r,`Skip)
+  | SNE (a,b) -> let vx, value = eval_arg ~r a, eval_arg ~r b in
+                if Uint8.(vx <> value) then (r,`Next) else (r,`Skip)
+  | SE_X_Y (a,b) -> let vx, vy = eval_arg ~r a, eval_arg ~r b in
+                    if Uint8.(vx = vy) then (r, `Next) else (r, `Skip)
 (* TODO *)
 

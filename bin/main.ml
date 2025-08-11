@@ -55,10 +55,12 @@ let height = 32
 (* (\*       () *\) *)
 (* (\*     chip8.set_keys () *\) *)
 (* (\*   done *\) *)
-let game_loop () = 
+let[@ocaml.warning "-26"] game_loop () = 
   let render,gfx,registers = Chip.setup_graphics () in
-  let rom = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" in
-  let memory = Memory.load_program rom in
+  let ibm = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" in
+  let splash = Read_rom.rr "/home/malcolm/Downloads/splash_screen.ch8" in
+  let corax = Read_rom.rr "/home/malcolm/Downloads/3-corax+.ch8" in
+  let memory = Memory.load_program corax in
   let rec game_loop' gfx registers =  
     if Unix.gettimeofday () -. !last_tick >= tick_speed then (
     let gfx, registers = Chip.tick gfx registers memory in
@@ -78,6 +80,11 @@ let _ = game_loop ()
 (* let gfx = Chip.emulate_cycle ()  *)
 (* let _ = Chip.draw_graphics render gfx *)
     
+(* let corax = Read_rom.rr "/home/malcolm/Downloads/3-corax+.ch8"  *)
+    
+let print_rom rom =
+Array.iteri (fun i a -> Uint.Uint8.to_int a |> if i mod 2 <> 0 then Printf.printf "%2.2X\n" else Printf.printf "%2.2X") rom
+let () = print_rom corax
 
 (* let _ = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" |> Array.iter (fun a -> Uint.Uint8.to_int a |> Printf.printf "%2.2X\n") *)
 (* let gfx = Array.init (width * height) (fun i -> 0) *)

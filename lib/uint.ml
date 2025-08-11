@@ -26,6 +26,10 @@ module type UINT = sig
   val ( lsr ) : t -> int -> t
   val shift_left : t -> int -> t
   val ( lsl ) : t -> int -> t
+  val equal : t -> t -> bool 
+  val ( = ) : t -> t -> bool 
+  val not_equal : t -> t -> bool 
+  val ( <> ) : t -> t -> bool 
 end
 
 module MakeUINT (Max : sig val max : int end) : UINT = struct
@@ -58,6 +62,10 @@ module MakeUINT (Max : sig val max : int end) : UINT = struct
   let shift_left a shift =
     (to_int a) lsl shift |> of_int
   let ( lsl ) = shift_left
+  let equal a b = to_int a = to_int b
+  let ( = ) = equal
+  let not_equal a b = to_int a <> to_int b
+  let ( <> ) = not_equal
 end
 
 (* I will have ppx generate allt the code below *)
