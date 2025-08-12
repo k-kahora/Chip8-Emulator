@@ -20,3 +20,7 @@ type opcode =
   | SNE of Uint8.t arg * Uint8.t arg
   | SE_X_Y of Uint8.t arg * Uint8.t arg
   | SNE_X_Y of Uint8.t arg * Uint8.t arg
+  | LD_X_Y of Uint4.t arg * Uint8.t arg
+  | OR of Uint4.t arg * Uint8.t arg * Uint8.t arg
+  | AND of Uint4.t arg * Uint8.t arg * Uint8.t arg
+  | XOR of Uint4.t arg * Uint8.t arg * Uint8.t arg

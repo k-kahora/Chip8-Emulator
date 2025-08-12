@@ -60,5 +60,18 @@ let eval opcode ~registers:r ~memory ~graphics =
     let one16 = [%u16 2] in
     Memory.MutableStack.push Memory.stack [%exp_u16 r.pc + one16];
     ({r with sp=[%exp_u8 r.sp + one]; pc=jump_addr}, `Nothing)
+  | LD_X_Y (a,b) -> let vx,vy_value = eval_arg ~r a, eval_arg ~r b in 
+                    r.v.(vx |> Uint4.to_int) <- vy_value;
+                    (r,`Next)
+  | OR (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b, eval_arg ~r c in 
+                    r.v.(vx |> Uint4.to_int) <- [%exp_u8 vy_value lor vx_value];
+                    (r,`Next)
+  | AND (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b, eval_arg ~r c in 
+                    r.v.(vx |> Uint4.to_int) <- [%exp_u8 vy_value land vx_value];
+                    (r,`Next)
+  | XOR (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b, eval_arg ~r c in 
+                    r.v.(vx |> Uint4.to_int) <- [%exp_u8 vy_value lxor vx_value];
+                    (r,`Next)
+
 (* TODO *)
 
