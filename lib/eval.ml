@@ -56,9 +56,9 @@ let eval opcode ~registers:r ~memory ~graphics =
                     if Uint8.(vx <> vy) then (r, `Skip) else (r, `Next)
   | CALL a -> 
     let jump_addr = eval_arg ~r a in
-    let stack = Memory.stack in
     let one = [%u8 1] in
-    Memory.MutableStack.push stack r.pc;
-    ({r with sp=[%exp_u8 r.sp + one]; pc=jump_addr}, `Next)
+    let one16 = [%u16 2] in
+    Memory.MutableStack.push Memory.stack [%exp_u16 r.pc + one16];
+    ({r with sp=[%exp_u8 r.sp + one]; pc=jump_addr}, `Nothing)
 (* TODO *)
 
