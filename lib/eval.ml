@@ -72,6 +72,35 @@ let eval opcode ~registers:r ~memory ~graphics =
   | XOR (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b, eval_arg ~r c in 
                     r.v.(vx |> Uint4.to_int) <- [%exp_u8 vy_value lxor vx_value];
                     (r,`Next)
+  | ADD (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b |> Uint8.to_int, eval_arg ~r c |> Uint8.to_int in 
+                   let result = vx_value + vy_value in
+                    r.v.(vx |> Uint4.to_int) <- [%u8 result land 0xFF ];
+                    let carry = if result > 0xFF then 0b1 else 0b0 in
+                    r.v.(0xE) <- [%u8 carry];
+                    (r,`Next)
+  | SUB (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b |> Uint8.to_int, eval_arg ~r c |> Uint8.to_int in 
+                   let result = vx_value - vy_value in
+                    r.v.(vx |> Uint4.to_int) <- [%u8 result]; 
+                    r.v.(0xE) <- if result > 0 then [%u8 0b1] else [%u8 0b0];
+                    (r,`Next)
+  | SUBN (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b |> Uint8.to_int, eval_arg ~r c |> Uint8.to_int in 
+                   let result = vy_value - vx_value in
+                    r.v.(vx |> Uint4.to_int) <- [%u8 result]; 
+                    r.v.(0xE) <- if result > 0 then [%u8 0b1] else [%u8 0b0];
+                    (r,`Next)
+
+  | SHR (a,b) -> let vx, vx_value = eval_arg ~r a |> Uint4.to_int, eval_arg ~r b in
+                 r.v.(0xE) <- [%exp_u8 vx_value land 0b1];
+                 let one = 1 in
+                 r.v.(vx) <- [%exp_u8 vx_value lsr one];
+                 (r,`Next)
+
+  | SHL (a,b) -> let vx, vx_value = eval_arg ~r a |> Uint4.to_int, eval_arg ~r b in
+                 r.v.(0xE) <- [%exp_u8 vx_value land 0x80];
+                 let one = 1 in
+                 r.v.(vx) <- [%exp_u8 vx_value lsl one];
+                 (r,`Next)
+
 
 (* TODO *)
 

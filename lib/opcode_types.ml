@@ -24,3 +24,8 @@ type opcode =
   | OR of Uint4.t arg * Uint8.t arg * Uint8.t arg
   | AND of Uint4.t arg * Uint8.t arg * Uint8.t arg
   | XOR of Uint4.t arg * Uint8.t arg * Uint8.t arg
+  | ADD of Uint4.t arg * Uint8.t arg * Uint8.t arg
+  | SUB of Uint4.t arg * Uint8.t arg * Uint8.t arg
+  | SHR of Uint4.t arg * Uint8.t arg 
+  | SHL of Uint4.t arg * Uint8.t arg 
+  | SUBN of Uint4.t arg * Uint8.t arg * Uint8.t arg
