@@ -29,3 +29,5 @@ type opcode =
   | SHR of Uint4.t arg * Uint8.t arg 
   | SHL of Uint4.t arg * Uint8.t arg 
   | SUBN of Uint4.t arg * Uint8.t arg * Uint8.t arg
+  | LD_I_MEM of Uint4.t arg
+

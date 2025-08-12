@@ -100,6 +100,7 @@ let eval opcode ~registers:r ~memory ~graphics =
                  let one = 1 in
                  r.v.(vx) <- [%exp_u8 vx_value lsl one];
                  (r,`Next)
+  | LD_I_MEM a -> let vx = eval_arg ~r a |> Uint4.to_int in List.iteri (fun register value -> r.v.(register) <- [%u8 value] ) (List.init (vx + 1) (fun i -> r.i |> Uint12.to_int |> ( + ) i |> fun a -> memory.(a) |> Uint8.to_int)); (r, `Next)
 
 
 (* TODO *)
