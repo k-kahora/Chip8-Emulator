@@ -18,7 +18,7 @@ let draw_sprite x y width ~registers:r ~memory:mem ~graphics:gfx =
     for bit = 0 to 8 do 
       if ((row |> Uint8.to_int) land (0b10000000 lsr bit) ) <> 0x0 then
         (*NOTE need to set carry register*)
-        let position = x + bit + ((y + j) * 64) in
+        let position = (x + bit + ((y + j) * 64)) mod 2048 in
         gfx.(position) <- [%u1 (gfx.(position) |> Uint1.to_int) lxor 0b1]
         (* gfx.(position) <- [%u1 0b1] *)
     done
@@ -64,6 +64,7 @@ let eval opcode ~registers:r ~memory ~graphics =
                     r.v.(vx |> Uint4.to_int) <- vy_value;
                     (r,`Next)
   | OR (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b, eval_arg ~r c in 
+                  (* let _del = Printf.printf "%X" (vx |> Uint4.to_int) in *)
                     r.v.(vx |> Uint4.to_int) <- [%exp_u8 vy_value lor vx_value];
                     (r,`Next)
   | AND (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b, eval_arg ~r c in 
@@ -76,31 +77,41 @@ let eval opcode ~registers:r ~memory ~graphics =
                    let result = vx_value + vy_value in
                     r.v.(vx |> Uint4.to_int) <- [%u8 result land 0xFF ];
                     let carry = if result > 0xFF then 0b1 else 0b0 in
-                    r.v.(0xE) <- [%u8 carry];
+                    r.v.(0xF) <- [%u8 carry];
                     (r,`Next)
   | SUB (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b |> Uint8.to_int, eval_arg ~r c |> Uint8.to_int in 
                    let result = vx_value - vy_value in
                     r.v.(vx |> Uint4.to_int) <- [%u8 result]; 
-                    r.v.(0xE) <- if result > 0 then [%u8 0b1] else [%u8 0b0];
+                    r.v.(0xF) <- if result >= 0 then [%u8 0b1] else [%u8 0b0];
                     (r,`Next)
   | SUBN (a,b,c) -> let vx,vx_value,vy_value = eval_arg ~r a, eval_arg ~r b |> Uint8.to_int, eval_arg ~r c |> Uint8.to_int in 
                    let result = vy_value - vx_value in
                     r.v.(vx |> Uint4.to_int) <- [%u8 result]; 
-                    r.v.(0xE) <- if result > 0 then [%u8 0b1] else [%u8 0b0];
+                    r.v.(0xF) <- if result >= 0 then [%u8 0b1] else [%u8 0b0];
                     (r,`Next)
 
-  | SHR (a,b) -> let vx, vx_value = eval_arg ~r a |> Uint4.to_int, eval_arg ~r b in
-                 r.v.(0xE) <- [%exp_u8 vx_value land 0b1];
-                 let one = 1 in
-                 r.v.(vx) <- [%exp_u8 vx_value lsr one];
-                 (r,`Next)
+| SHR (a, b) ->
+    let vx_idx = eval_arg ~r a |> Uint4.to_int in
+    let vx_src = eval_arg ~r b in
+    let x = Uint8.to_int vx_src in
+    (* carry = LSB before shift *)
+    r.v.(0xF) <- Uint8.of_int (x land 0x1);
+    (* result = x >> 1 *)
+    r.v.(vx_idx) <- Uint8.of_int (x lsr 1);
+    (r, `Next)
 
-  | SHL (a,b) -> let vx, vx_value = eval_arg ~r a |> Uint4.to_int, eval_arg ~r b in
-                 r.v.(0xE) <- [%exp_u8 vx_value land 0x80];
-                 let one = 1 in
-                 r.v.(vx) <- [%exp_u8 vx_value lsl one];
-                 (r,`Next)
-  | LD_I_MEM a -> let vx = eval_arg ~r a |> Uint4.to_int in List.iteri (fun register value -> r.v.(register) <- [%u8 value] ) (List.init (vx + 1) (fun i -> r.i |> Uint12.to_int |> ( + ) i |> fun a -> memory.(a) |> Uint8.to_int)); (r, `Next)
+| SHL (a, b) ->
+    let vx_idx = eval_arg ~r a |> Uint4.to_int in
+    let vx_src = eval_arg ~r b in
+    let x = Uint8.to_int vx_src in
+    (* carry = MSB before shift *)
+    r.v.(0xF) <- Uint8.of_int ((x land 0x80) lsr 7);
+    (* result = (x << 1) & 0xFF to stay 8-bit *)
+    r.v.(vx_idx) <- Uint8.of_int ((x lsl 1) land 0xFF);
+    (r, `Next)  
+| LD_I_MEM a -> let vx = eval_arg ~r a |> Uint4.to_int in List.iteri (fun register value -> r.v.(register) <- [%u8 value] ) (List.init (vx + 1) (fun i -> r.i |> Uint12.to_int |> ( + ) i |> fun a -> memory.(a) |> Uint8.to_int)); (r, `Next)
+
+
   | LD_MEM_I a -> let vx = eval_arg ~r a |> Uint4.to_int in 
                   let one = [%u12 1] in
                   let register_range = Array.sub r.v 0 (vx + 1) in

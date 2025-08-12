@@ -39,6 +39,8 @@ let[@ocaml.warning "-9"] read memory pc =
   (* let opcode = merge_opcodes b1 b2 |> convert_2byte_list in *)
   let opcode = merge_opcodes b1 b2 in
   let view = create_opcode_view opcode in
+
+  let _del = Printf.printf "%X\n" view.q in
   match view with
     | {q=0x00E0} -> CLS
     | {q=0x00EE} -> RET

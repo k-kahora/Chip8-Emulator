@@ -3,7 +3,7 @@
 open Chip8
 
 let last_tick = ref 0.
-let tick_speed = 1./.360.
+let tick_speed = 1./.306.
 
 let scale = 15
 let width = 64
@@ -59,8 +59,9 @@ let[@ocaml.warning "-26"] game_loop () =
   let render,gfx,registers = Chip.setup_graphics () in
   let ibm = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" in
   let splash = Read_rom.rr "/home/malcolm/Downloads/splash_screen.ch8" in
+  let happy = Read_rom.rr "/home/malcolm/Downloads/happy.ch8" in
   let corax = Read_rom.rr "/home/malcolm/Downloads/3-corax+.ch8" in
-  let memory = Memory.load_program corax in
+  let memory = Memory.load_program happy in
   let rec game_loop' gfx registers =  
     if Unix.gettimeofday () -. !last_tick >= tick_speed then (
     let gfx, registers = Chip.tick gfx registers memory in

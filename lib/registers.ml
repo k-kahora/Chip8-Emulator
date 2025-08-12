@@ -10,7 +10,7 @@ type registers =
 }
 
 let init_registers () = 
-  let v = Array.make 0xF [%u8 0x0] in
+  let v = Array.make 16 [%u8 0x0] in
   {
     v;
     i = [%u12 0];
