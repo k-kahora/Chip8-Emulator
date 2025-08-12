@@ -41,6 +41,7 @@ let[@ocaml.warning "-9"] read memory pc =
   let view = create_opcode_view opcode in
   match view with
     | {q=0x00E0} -> CLS
+    | {q=0x00EE} -> RET
     | {a=0x1;nnn} -> JP (Imm12 nnn)
     | {a=0x6; x; kk} ->  LD_REG (Imm4 x, Imm8 kk) 
     | {a=0x7; x; kk} -> ADD_REG (Imm4 x, V (Imm4 x), Imm8 kk )
@@ -49,5 +50,7 @@ let[@ocaml.warning "-9"] read memory pc =
     | {a=0x3; x;kk} -> SE (V (Imm4 x), Imm8 kk )
     | {a=0x4; x;kk} -> SNE (V (Imm4 x), Imm8 kk )
     | {a=0x5; x;y;} -> SE_X_Y (V (Imm4 x), V (Imm4 y) )
-    | _ -> failwith "not yet implemented" 
+    | {a=0x9; x;y;} -> SNE_X_Y (V (Imm4 x), V (Imm4 y) )
+    | {a=0x2; nnn} -> CALL (Imm16 nnn)
+    | {q} -> failwith (Printf.sprintf "not yet implemented: %4.4X" q) 
 (* registers *)

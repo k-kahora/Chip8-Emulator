@@ -3,7 +3,7 @@
 open Chip8
 
 let last_tick = ref 0.
-let tick_speed = 1./.200.
+let tick_speed = 1./.30.
 
 let scale = 15
 let width = 64
@@ -76,15 +76,9 @@ let[@ocaml.warning "-26"] game_loop () =
   game_loop' gfx registers 
 let _ = game_loop ()
 
-(* let render,gfx = Chip.setup_graphics () *)
-(* let gfx = Chip.emulate_cycle ()  *)
-(* let _ = Chip.draw_graphics render gfx *)
-    
-(* let corax = Read_rom.rr "/home/malcolm/Downloads/3-corax+.ch8"  *)
+let corax = Read_rom.rr "/home/malcolm/Downloads/3-corax+.ch8"
     
 let print_rom rom =
-Array.iteri (fun i a -> Uint.Uint8.to_int a |> if i mod 2 <> 0 then Printf.printf "%2.2X\n" else Printf.printf "%2.2X") rom
-let () = print_rom corax
+  Array.iteri (fun i a -> Uint.Uint8.to_int a |> if i mod 2 <> 0 then Printf.printf "%2.2X\n" else Printf.printf "%2.2X") rom
 
-(* let _ = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" |> Array.iter (fun a -> Uint.Uint8.to_int a |> Printf.printf "%2.2X\n") *)
-(* let gfx = Array.init (width * height) (fun i -> 0) *)
+let () = print_rom corax

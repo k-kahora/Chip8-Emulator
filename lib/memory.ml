@@ -25,10 +25,33 @@ let load_font ~font:tff memory  =
 
 let memory = Array.make 4096 [%u8 0x0] |> load_font ~font:font_set 
 
-
 let load_program rom = 
   let rom_length = Array.length rom in
   Array.blit rom 0 memory 0x200 rom_length;
   memory
+
+module[@ocaml.warning "-9-32"] MutableStack : sig
+  type 'a t
+  val empty : unit -> 'a t
+  val push : 'a t -> 'a -> unit
+  val pop : 'a t -> unit
+  val peek : 'a t -> 'a
+end = struct
+    type 'a node = {value: 'a; next: 'a node option }
+    exception Empty
+    type 'a t = {mutable top: 'a node option}
+    let empty () = {top=None}
+    let push stack item = stack.top <- Some {value= item; next = stack.top}
+    let pop stack = 
+        match stack.top with
+        | Some {next} -> stack.top <- next  
+        | None -> raise Empty
+    let peek stack = 
+        match stack.top with
+        | Some {value} -> value
+        | None -> raise Empty
+end
+
+let stack : Uint.Uint16.t MutableStack.t = MutableStack.empty ()
 
 

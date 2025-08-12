@@ -36,7 +36,9 @@ module MakeUINT (Max : sig val max : int end) : UINT = struct
   type t = int
   let max = Max.max
   let of_int n = 
-    if n < 0 || n > max then invalid_arg ( Printf.sprintf "UINT.of_int: out or range got: %d range is 0 -> %d" n Max.max) else n
+    (* if n < 0 || n > max then invalid_arg ( Printf.sprintf "UINT.of_int: out or range got: %d range is 0 -> %d" n Max.max) else n *)
+    if n < 0 then invalid_arg ( Printf.sprintf "UINT.of_int: needs to be greater than -1: %d range is 0 -> %d" n Max.max);
+    if  n > max then n land max else n
   let to_int n = n
   let add a b = a + b |> of_int
   let ( + ) = add

@@ -25,7 +25,6 @@ let draw_flag = true
 
 let registers = init_registers () 
 
-
 let setup_graphics () = 
   let gfx = Array.init (64*32) (fun _ -> [%u1 0b0]) in
   Sdl.init Sdl.Init.(video + events) |> or_exit;

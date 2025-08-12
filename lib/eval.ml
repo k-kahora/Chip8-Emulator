@@ -4,6 +4,7 @@ open Registers
 
 let rec eval_arg : type a. r:registers -> a arg -> a = fun ~r -> function
   | Imm12 a -> [%u12 a]
+  | Imm16 a -> [%u16 a]
   | Imm4 a -> [%u4 a]
   | Imm8 a -> [%u8 a]
   | V hex -> r.v.(eval_arg ~r hex |> Uint4.to_int )
@@ -31,6 +32,11 @@ let eval opcode ~registers:r ~memory ~graphics =
   | DRAW (x, y, width) -> draw_sprite x y width ~registers:r ~memory ~graphics; (r,`Next)
   | LD_REG (x, value) -> r.v.(eval_arg ~r x |> Uint4.to_int) <- eval_arg ~r value ; (r, `Next)
   | CLS -> (); (r, `Next) (* Set gfx to all 0 here *)
+  | RET -> let stack = Memory.stack in 
+  let pc = Memory.MutableStack.peek stack in 
+  Memory.MutableStack.pop stack;
+  let one = [%u8 1] in
+  ({r with sp=[%exp_u8 r.sp + one]; pc}, `Nothing)
   | JP x -> let pc = [%u16 eval_arg ~r x |> Uint12.to_int] in ({r with pc}, `Nothing)
   | LD_I addr -> ({r with i=(eval_arg ~r addr)}, `Next)
   | ADD_REG (a, b, c) -> 
@@ -41,10 +47,18 @@ let eval opcode ~registers:r ~memory ~graphics =
      )
   (* | _ -> failwith "Not yet implemnted" *)
   | SE (a,b) -> let vx, value = eval_arg ~r a, eval_arg ~r b in
-                if Uint8.(vx = value) then (r,`Next) else (r,`Skip)
+                if Uint8.(vx = value) then (r,`Skip) else (r,`Next)
   | SNE (a,b) -> let vx, value = eval_arg ~r a, eval_arg ~r b in
-                if Uint8.(vx <> value) then (r,`Next) else (r,`Skip)
+                if Uint8.(vx <> value) then (r,`Skip) else (r,`Next)
   | SE_X_Y (a,b) -> let vx, vy = eval_arg ~r a, eval_arg ~r b in
-                    if Uint8.(vx = vy) then (r, `Next) else (r, `Skip)
+                    if Uint8.(vx = vy) then (r, `Skip) else (r, `Next)
+  | SNE_X_Y (a,b) -> let vx, vy = eval_arg ~r a, eval_arg ~r b in
+                    if Uint8.(vx <> vy) then (r, `Skip) else (r, `Next)
+  | CALL a -> 
+    let jump_addr = eval_arg ~r a in
+    let stack = Memory.stack in
+    let one = [%u8 1] in
+    Memory.MutableStack.push stack r.pc;
+    ({r with sp=[%exp_u8 r.sp + one]; pc=jump_addr}, `Next)
 (* TODO *)
 
