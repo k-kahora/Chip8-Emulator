@@ -3,7 +3,7 @@
 open Chip8
 
 let last_tick = ref 0.
-let tick_speed = 1./.30.
+let tick_speed = 1./.360.
 
 let scale = 15
 let width = 64

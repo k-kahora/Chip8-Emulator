@@ -101,6 +101,26 @@ let eval opcode ~registers:r ~memory ~graphics =
                  r.v.(vx) <- [%exp_u8 vx_value lsl one];
                  (r,`Next)
   | LD_I_MEM a -> let vx = eval_arg ~r a |> Uint4.to_int in List.iteri (fun register value -> r.v.(register) <- [%u8 value] ) (List.init (vx + 1) (fun i -> r.i |> Uint12.to_int |> ( + ) i |> fun a -> memory.(a) |> Uint8.to_int)); (r, `Next)
+  | LD_MEM_I a -> let vx = eval_arg ~r a |> Uint4.to_int in 
+                  let one = [%u12 1] in
+                  let register_range = Array.sub r.v 0 (vx + 1) in
+                  Array.fold_left (fun addr register -> memory.(addr |> Uint12.to_int) <- register; [%exp_u12 addr + one] ) r.i register_range |> ignore;
+                  (r, `Next)
+  | BINARY_I a -> let vx = eval_arg ~r a |> Uint8.to_int in 
+                  let rec _bcd_list acc = function
+                      | x when x = 0 -> acc
+                      | x -> _bcd_list (x mod 10 :: acc) (x / 10)
+                  in
+                  let digits = [vx / 100; vx / 10 mod 10; vx mod 10] in
+                  let one = [%u12 1] in
+                  List.fold_left (fun addr digit -> memory.(addr |> Uint12.to_int) <- [%u8 digit]; [%exp_u12 one + addr]) r.i digits |> ignore;
+                  (r, `Next)
+  | ADD_I a -> let vx_value = eval_arg ~r a |> Uint8.to_int |> Uint12.of_int in
+               ({r with i=[%exp_u12 r.i + vx_value]}, `Next)
+
+                  
+
+
 
 
 (* TODO *)

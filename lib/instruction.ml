@@ -62,5 +62,8 @@ let[@ocaml.warning "-9"] read memory pc =
     | {a=0x8;x;y;d=0x7} -> SUBN ((Imm4 x), V (Imm4 x), V (Imm4 y))
     | {a=0x8;x;y;d=0xE} -> SHL ((Imm4 x), V (Imm4 x))
     | {a=0xF;b;kk=0x65} -> LD_I_MEM (Imm4 b)
+    | {a=0xF;b;kk=0x55} -> LD_MEM_I (Imm4 b)
+    | {a=0xF;b;kk=0x33} -> BINARY_I (V (Imm4 b))
+    | {a=0xF;x;kk=0x1E} -> ADD_I (V (Imm4 x))
     | {q} -> failwith (Printf.sprintf "not yet implemented: %4.4X" q) 
 (* registers *)
