@@ -2,6 +2,8 @@ open Instruction
 open Uint
 open Registers
 
+let released = ref false 
+
 let rec eval_arg : type a. r:registers -> a arg -> a = fun ~r -> function
                                                               | Imm12 a -> [%u12 a]
                                                               | Imm16 a -> [%u16 a]
@@ -147,8 +149,9 @@ let eval opcode ~registers:r ~memory ~graphics =
                 let loop () = 
                           let cur_key = Instruction.current_key.state in
                           match cur_key with
+                            | None when !released -> released := false; (r, `Next)
                             | None -> (r, `Nothing)
-                            | Some key -> r.v.(v_reg) <- key |> Uint4.to_int |> Uint8.of_int; (r, `Next)
+                            | Some key  -> r.v.(v_reg) <- key |> Uint4.to_int |> Uint8.of_int; released := true; (r, `Nothing)
 in
 loop ()
 
