@@ -71,6 +71,7 @@ let[@ocaml.warning "-9"] read memory pc =
     | {a=0xF;x;kk=0x07} -> LD_VX_DT (Imm4 x)
     | {a=0xE;x;kk=0x9E} -> SKP (V (Imm4 x))
     | {a=0xE;x;kk=0xA1} -> SKPNP (V (Imm4 x))
+    | {a=0xC;x;kk} -> RAND ((Imm4 x), (Imm8 kk) )
     | {q} -> failwith (Printf.sprintf "not yet implemented: %4.4X" q) 
 (* registers *)
 

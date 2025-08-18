@@ -154,26 +154,7 @@ let eval opcode ~registers:r ~memory ~graphics =
                             | Some key  -> r.v.(v_reg) <- key |> Uint4.to_int |> Uint8.of_int; released := true; (r, `Nothing)
 in
 loop ()
-
-
-
-
-                                     
-                                     
-                                     
-
-
-                  
-
-
-
-
-
-
-                  
-
-
-
-
-(* TODO *)
-
+| RAND (v, kk) -> let v_reg = eval_arg ~r v |> Uint4.to_int in let kk = eval_arg ~r kk |> Uint8.to_int in
+                                                            Random.self_init ();
+                                                            r.v.(v_reg) <- [%u8 Random.int 256 land kk];
+                                                            (r, `Next)

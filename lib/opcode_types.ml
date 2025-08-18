@@ -38,4 +38,5 @@ type opcode =
   | SKP of Uint8.t arg
   | SKPNP of Uint8.t arg
   | LD_KEY of Uint4.t arg
+  | RAND of Uint4.t arg * Uint8.t arg
 
