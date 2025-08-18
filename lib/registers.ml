@@ -5,8 +5,8 @@ type registers =
    i: Uint12.t;
    pc: Uint16.t;
    sp: Uint8.t;
-   dt: Uint8.t;
-   st: Uint8.t;
+   mutable dt: Uint8.t;
+   mutable st: Uint8.t;
 }
 
 let init_registers () = 

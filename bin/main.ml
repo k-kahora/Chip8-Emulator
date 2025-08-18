@@ -3,7 +3,7 @@
 open Chip8
 
 let last_tick = ref 0.
-let tick_speed = 1./.306.
+let tick_speed = 1./.360.
 
 let scale = 15
 let width = 64
@@ -41,7 +41,6 @@ let height = 32
 (* Sdl.delay 3000l *)
 
 
-
 (* Chip8 begins here *)
 (* (\* let game_loop () =  *\) *)
 (* (\*   let _ = setup_graphics () in *\) *)
@@ -61,8 +60,11 @@ let[@ocaml.warning "-26"] game_loop () =
   let splash = Read_rom.rr "/home/malcolm/Downloads/splash_screen.ch8" in
   let happy = Read_rom.rr "/home/malcolm/Downloads/happy.ch8" in
   let corax = Read_rom.rr "/home/malcolm/Downloads/3-corax+.ch8" in
-  let memory = Memory.load_program happy in
+  let keypad = Read_rom.rr "/home/malcolm/Downloads/keypad.ch8" in
+  let memory = Memory.load_program keypad in
   let rec game_loop' gfx registers =  
+    Chip.handle_event (); 
+    Instruction.update_timers registers;
     if Unix.gettimeofday () -. !last_tick >= tick_speed then (
     let gfx, registers = Chip.tick gfx registers memory in
     last_tick := Unix.gettimeofday ();
@@ -75,6 +77,7 @@ let[@ocaml.warning "-26"] game_loop () =
       game_loop' gfx registers
   in
   game_loop' gfx registers 
+
 let _ = game_loop ()
 
 let corax = Read_rom.rr "/home/malcolm/Downloads/3-corax+.ch8"

@@ -66,3 +66,16 @@ Has two timers both count down at 60HZ until they reach zero
   |      | MEM     |
   |      | MEM     |
 
+
+* keycode
+OIAN
+JCYK
+RSTH
+/VGP
+
+1234
+qwer
+asdf
+zxcv
+
+

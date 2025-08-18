@@ -33,4 +33,9 @@ type opcode =
   | LD_MEM_I of Uint4.t arg
   | BINARY_I of Uint8.t arg
   | ADD_I of Uint8.t arg
+  | LD_DT of Uint8.t arg
+  | LD_VX_DT of Uint4.t arg
+  | SKP of Uint8.t arg
+  | SKPNP of Uint8.t arg
+  | LD_KEY of Uint4.t arg
 

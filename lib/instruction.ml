@@ -40,7 +40,6 @@ let[@ocaml.warning "-9"] read memory pc =
   let opcode = merge_opcodes b1 b2 in
   let view = create_opcode_view opcode in
 
-  let _del = Printf.printf "%X\n" view.q in
   match view with
     | {q=0x00E0} -> CLS
     | {q=0x00EE} -> RET
@@ -67,5 +66,27 @@ let[@ocaml.warning "-9"] read memory pc =
     | {a=0xF;b;kk=0x55} -> LD_MEM_I (Imm4 b)
     | {a=0xF;b;kk=0x33} -> BINARY_I (V (Imm4 b))
     | {a=0xF;x;kk=0x1E} -> ADD_I (V (Imm4 x))
+    | {a=0xF;x;kk=0x15} -> LD_DT (V (Imm4 x))
+    | {a=0xF;x;d=0x0A} -> LD_KEY  (Imm4 x)
+    | {a=0xF;x;kk=0x07} -> LD_VX_DT (Imm4 x)
+    | {a=0xE;x;kk=0x9E} -> SKP (V (Imm4 x))
+    | {a=0xE;x;kk=0xA1} -> SKPNP (V (Imm4 x))
     | {q} -> failwith (Printf.sprintf "not yet implemented: %4.4X" q) 
 (* registers *)
+
+
+let last_timer_tick = ref (Tsdl.Sdl.get_ticks ())
+type key_state = {mutable state: Uint4.t option}
+
+let current_key = {state=None}
+
+let set_keycode keycode = current_key.state <- keycode 
+
+let update_timers (registers : Registers.registers) = 
+  let now = Tsdl.Sdl.get_ticks () in
+  if Int32.sub now !last_timer_tick >= 16l then begin
+      (* implemnte comparable for Uint *)
+      if registers.dt |> Uint8.to_int > 0 then registers.dt <- [%exp_u8 registers.dt - 1];
+      if registers.st |> Uint8.to_int > 0 then registers.st <- [%exp_u8 registers.st - 1];
+      last_timer_tick := now
+  end

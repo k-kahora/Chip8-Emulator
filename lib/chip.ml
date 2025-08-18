@@ -21,9 +21,11 @@ let or_exit = function
   | Error (`Msg e) -> Sdl.log "%s" e; exit 1
   | Ok x -> x
 
+
 let draw_flag = true
 
 let registers = init_registers () 
+
 
 let setup_graphics () = 
   let gfx = Array.init (64*32) (fun _ -> [%u1 0b0]) in
@@ -48,6 +50,44 @@ let draw_screen render gfx =
       end 
 );
   Sdl.render_present render
+
+let handle_event ()  = 
+  let event = Sdl.Event.create () in
+  let set_code_some = fun a -> Instruction.set_keycode (Some a) in
+  let set_code_none () = Instruction.set_keycode None in
+  let print_current_key () = Instruction.current_key.state |> Option.value ~default:([%u4 7]) |> Uint4.to_int |> Printf.printf "%1X" in
+  if Sdl.poll_event (Some event) then begin
+         match Sdl.Event.(get event typ |> enum) with
+         | `Key_down -> 
+            let scancode = Sdl.Event.(get event keyboard_scancode)
+            in 
+            print_endline "key_down";
+            begin match Sdl.Scancode.enum scancode with
+            | `K1 ->  set_code_some [%u4 0x1]; 
+            | `K2 ->  set_code_some [%u4 0x2]; 
+            | `K3 ->  set_code_some [%u4 0x3]; 
+            | `K4 ->  set_code_some [%u4 0xC]; 
+            | `Q ->  set_code_some [%u4 0x4]; 
+            | `W ->  set_code_some [%u4 0x5]; 
+            | `E ->  set_code_some [%u4 0x6]; 
+            | `R ->  set_code_some [%u4 0xD]; 
+            | `A ->  set_code_some [%u4 0x7]; 
+            | `S ->  set_code_some [%u4 0x8]; 
+            | `D ->  set_code_some [%u4 0x9]; 
+            | `F ->  set_code_some [%u4 0xE]; 
+            | `Z ->  set_code_some [%u4 0xA]; 
+            | `X ->  set_code_some [%u4 0x0]; 
+            | `C ->  set_code_some [%u4 0xB]; 
+            | `V ->  set_code_some [%u4 0xF]; 
+            | `Escape -> exit 0;
+                  | _ -> ()
+            end
+         | `Key_up -> print_endline "\n";set_code_none ();
+            print_endline "key_up"
+         | `Quit -> ()
+         | _ -> ()
+       end
+
 let increment_pc (reg, instruction) = 
     match instruction with
     | `Next -> {reg with pc=[%exp_u16 reg.pc + 2]}
@@ -70,5 +110,6 @@ let draw_graphics renderer gfx =
   clear_graphics renderer;
   draw_screen renderer gfx;
   (* draw_rect renderer *)
+  
 
 
