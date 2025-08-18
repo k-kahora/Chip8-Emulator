@@ -63,7 +63,8 @@ let[@ocaml.warning "-26"] game_loop () =
   let keypad = Read_rom.rr "/home/malcolm/Downloads/keypad.ch8" in
   let opcode_test = Read_rom.rr "/home/malcolm/Downloads/test_opcode.ch8" in
   let tetris = Read_rom.rr "/home/malcolm/Downloads/tetris.ch8" in
-  let memory = Memory.load_program tetris in
+  let pong = Read_rom.rr "/home/malcolm/Downloads/pong.ch8" in
+  let memory = Memory.load_program pong in
   let rec game_loop' gfx registers =  
     Chip.handle_event (); 
     Instruction.update_timers registers;

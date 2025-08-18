@@ -16,13 +16,17 @@ let draw_sprite x y width ~registers:r ~memory:mem ~graphics:gfx =
   let starting_adress = r.i |> Uint12.to_int in
   let range = List.init width (fun i -> [%u12 i + starting_adress] |> Uint12.to_int) in
   let sprite = List.map (fun i -> mem.(i) ) range in
+  r.v.(0xF) <- [%u8 0b0];
   sprite |> List.iteri (fun j row ->
                 for bit = 0 to 8 do 
-                  if ((row |> Uint8.to_int) land (0b10000000 lsr bit) ) <> 0x0 then
+                  if ((row |> Uint8.to_int) land (0b10000000 lsr bit) ) <> 0x0 then begin
                     (*NOTE need to set carry register*)
                     let position = (x + bit + ((y + j) * 64)) mod 2048 in
-                    gfx.(position) <- [%u1 (gfx.(position) |> Uint1.to_int) lxor 0b1]
+                    gfx.(position) <- [%u1 (gfx.(position) |> Uint1.to_int) lxor 0b1];
                                         (* gfx.(position) <- [%u1 0b1] *)
+                    if gfx.(position) |> Uint1.to_int = 0b0 then r.v.(0xF) <- [%u8 0b1 ];
+                    ()
+                  end
                 done
               )
 
