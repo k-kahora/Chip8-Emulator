@@ -56,14 +56,14 @@ let height = 32
 (* (\*   done *\) *)
 let[@ocaml.warning "-26"] game_loop () = 
   let render,gfx,registers = Chip.setup_graphics () in
-  let ibm = Read_rom.rr "/home/malcolm/Downloads/ibm.ch8" in
-  let splash = Read_rom.rr "/home/malcolm/Downloads/splash_screen.ch8" in
-  let happy = Read_rom.rr "/home/malcolm/Downloads/happy.ch8" in
-  let corax = Read_rom.rr "/home/malcolm/Downloads/3-corax+.ch8" in
-  let keypad = Read_rom.rr "/home/malcolm/Downloads/keypad.ch8" in
-  let opcode_test = Read_rom.rr "/home/malcolm/Downloads/test_opcode.ch8" in
-  let tetris = Read_rom.rr "/home/malcolm/Downloads/tetris.ch8" in
-  let pong = Read_rom.rr "/home/malcolm/Downloads/pong.ch8" in
+  let ibm = Read_rom.rr "/home/malcolm/Projects/ocaml/chip8/chip8/roms/ibm.ch8" in
+  let splash = Read_rom.rr "/home/malcolm/Projects/ocaml/chip8/chip8/roms/splash_screen.ch8" in
+  let happy = Read_rom.rr "/home/malcolm/Projects/ocaml/chip8/chip8/roms/happy.ch8" in
+  let corax = Read_rom.rr "/home/malcolm/Projects/ocaml/chip8/chip8/roms/3-corax+.ch8" in
+  let keypad = Read_rom.rr "/home/malcolm/Projects/ocaml/chip8/chip8/roms/keypad.ch8" in
+  let opcode_test = Read_rom.rr "/home/malcolm/Projects/ocaml/chip8/chip8/roms/test_opcode.ch8" in
+  let tetris = Read_rom.rr "/home/malcolm/Projects/ocaml/chip8/chip8/roms/tetris.ch8" in
+  let pong = Read_rom.rr "/home/malcolm/Projects/ocaml/chip8/chip8/roms/pong.ch8" in
   let memory = Memory.load_program pong in
   let rec game_loop' gfx registers =  
     Chip.handle_event (); 

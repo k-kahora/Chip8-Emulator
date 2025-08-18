@@ -162,3 +162,9 @@ loop ()
                                                             Random.self_init ();
                                                             r.v.(v_reg) <- [%u8 Random.int 256 land kk];
                                                             (r, `Next)
+
+| FONT a -> let font = eval_arg a ~r |> Uint4.to_int in  
+            ({r with i = [%u12 font * 5] }, `Next)
+
+| LD_ST _ -> (r, `Next)
+
