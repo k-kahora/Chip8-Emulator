@@ -79,3 +79,6 @@ asdf
 zxcv
 
 
+
+** Complete
+I completed the chip8 emulator, I feel this was a good introduction into emulation dev
