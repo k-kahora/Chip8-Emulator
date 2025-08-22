@@ -1,13 +1,13 @@
 open Uint
 
-type _ arg = 
+type _ arg =
   | V : Uint4.t arg -> Uint8.t arg
   | Imm16 : int -> Uint16.t arg
   | Imm12 : int -> Uint12.t arg
   | Imm4 : int -> Uint4.t arg
   | Imm8 : int -> Uint8.t arg
 
-type opcode = 
+type opcode =
   | CLS
   | RET
   | CALL of Uint16.t arg (* NOTE shoulb be 12 but pc is a u16 *)
@@ -26,8 +26,8 @@ type opcode =
   | XOR of Uint4.t arg * Uint8.t arg * Uint8.t arg
   | ADD of Uint4.t arg * Uint8.t arg * Uint8.t arg
   | SUB of Uint4.t arg * Uint8.t arg * Uint8.t arg
-  | SHR of Uint4.t arg * Uint8.t arg 
-  | SHL of Uint4.t arg * Uint8.t arg 
+  | SHR of Uint4.t arg * Uint8.t arg
+  | SHL of Uint4.t arg * Uint8.t arg
   | SUBN of Uint4.t arg * Uint8.t arg * Uint8.t arg
   | LD_I_MEM of Uint4.t arg
   | LD_MEM_I of Uint4.t arg
@@ -41,4 +41,3 @@ type opcode =
   | RAND of Uint4.t arg * Uint8.t arg
   | FONT of Uint4.t arg
   | LD_ST of Uint4.t arg
-
